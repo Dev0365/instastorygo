@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ page_description }}">
+  <meta name="robots" content="{{ robots }}">
+  <link rel="canonical" href="{{ canonical }}">
+  {% for item in alternates %}<link rel="alternate" hreflang="{{ item.code }}" href="{{ item.href }}">{% endfor %}
+  {% if alternates %}<link rel="alternate" hreflang="x-default" href="{{ alternates[0].href }}">{% endif %}
+  <meta property="og:site_name" content="InstaStoryGo">
+  <meta property="og:type" content="{{ og_type }}">
+  <meta property="og:locale" content="{{ og_locale }}">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_description }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ page_title }}">
+  <meta name="twitter:description" content="{{ page_description }}">
+  <meta name="theme-color" content="#F26B38">
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script type="application/ld+json">{{ site_jsonld|safe }}</script>
+  {% if profile_jsonld %}<script type="application/ld+json">{{ profile_jsonld|safe }}</script>{% endif %}
+  {% if page_jsonld %}<script type="application/ld+json">{{ page_jsonld|safe }}</script>{% endif %}
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% include "_header.html" %}
+  {% block content %}{% endblock %}
+  {% include "_footer.html" %}
+  <script src="/static/js/app.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

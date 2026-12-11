@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block body_class %}page-profile{% endblock %}
+{% block head_extra %}<meta name="isg-profile" content="{{ profile.username }}">{% endblock %}
+{% block content %}
+<main class="profile">
+  <div class="container">
+    <a class="back-link" href="/{{ lang }}/">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7"/>
+      </svg>
+      {{ t('p_back') }}
+    </a>
+
+    <section class="profile-card">
+      <div class="profile-cover" aria-hidden="true"></div>
+      <div class="profile-head">
+        {% if profile.avatar %}
+        <img class="avatar" src="{{ profile.avatar }}" alt="" width="112" height="112" referrerpolicy="no-referrer">
+        {% else %}
+        <span class="avatar avatar-empty" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="9" r="4"/>
+            <path d="M4.5 20c.9-4 3.9-6 7.5-6s6.6 2 7.5 6"/>
+          </svg>
+        </span>
+        {% endif %}
+
+        <div class="profile-id">
+          <h1>@{{ profile.username }}</h1>
+          {% if profile.full_name %}<p class="profile-name">{{ profile.full_name }}</p>{% endif %}
+          {% if profile.biography %}<p class="profile-bio">{{ profile.biography }}</p>{% endif %}
+          {% if profile.website %}
+          <p class="profile-link">
+            <a href="{{ profile.website }}" target="_blank" rel="noopener nofollow">{{ profile.website }}</a>
+          </p>
+          {% endif %}
+          {% if profile.posts_count is not none or profile.followers is not none or profile.following is not none %}
+          <div class="stats">
+            {% if profile.posts_count is not none %}
+            <span><strong>{{ profile.posts_count|compact }}</strong> {{ t('p_posts_count') }}</span>
+            {% endif %}
+            {% if profile.followers is not none %}
+            <span><strong>{{ profile.followers|compact }}</strong> {{ t('p_followers') }}</span>
+            {% endif %}
+            {% if profile.following is not none %}
+            <span><strong>{{ profile.following|compact }}</strong> {{ t('p_following') }}</span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="profile-side">
+          <a class="btn btn-ghost" href="{{ profile.profile_url }}" target="_blank" rel="noopener nofollow">
+            Instagram
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M7 17 17 7M9 7h8v8"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="provenance">
+        <span class="badge {{ 'badge-ok' if profile.verification_status == 'verified' else 'badge-warn' }}">
+          {% if profile.verification_status == 'verified' %}{{ t('p_verified') }}{% elif profile.verification_status == 'mismatch' %}{{ t('p_mismatch') }}{% else %}{{ t('p_unverified') }}{% endif %}
+        </span>
+        <span>{{ t('p_source') }}: {{ profile.source_label }}</span>
+        <span>{{ t('p_retrieved') }}: {{ profile.retrieved_at|utc }}</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>{{ t('p_stories') }}</h2>
+        {% if profile.stories_supported and profile.stories %}
+        <span class="count">{{ profile.stories|length }}</span>
+        {% endif %}
+      </div>
+      {% if profile.stories_supported and profile.stories %}
+      <div class="media-grid stories-grid">
+        {% for item in profile.stories %}
+        <button class="media-card" type="button" data-group="stories" data-index="{{ loop.index0 }}"
+                aria-label="Open story {{ loop.index }}">
+          <img src="{{ item.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+          {% if item.timestamp %}<span class="media-badge">{{ item.timestamp|timeago }}</span>{% endif %}
+          {% if item.kind == 'video' %}<span class="play-badge" aria-hidden="true">▶</span>{% endif %}
+        </button>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="notice">{{ t('p_stories_unavailable') }}</p>
+      {% endif %}
+    </section>
+
+    {% if profile.highlights %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>{{ t('p_highlights') }}</h2>
+        <span class="count">{{ profile.highlights|length }}</span>
+      </div>
+      <div class="highlight-grid">
+        {% for highlight in profile.highlights %}
+        <article class="highlight-card">
+          <button class="highlight-cover" type="button" data-group="highlight-{{ loop.index0 }}" data-index="0"
+                  aria-label="Open highlight {{ highlight.title }}">
+            <img src="{{ highlight.cover }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+          </button>
+          <div class="highlight-body">
+            <h3>{{ highlight.title }}</h3>
+            <p>{{ highlight['items']|length }} ×</p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>{{ t('p_posts') }}</h2>
+        <span class="count">{{ profile.posts|length }}</span>
+      </div>
+      {% if profile.posts %}
+      <div class="media-grid posts-grid">
+        {% for item in profile.posts %}
+        <button class="media-card" type="button" data-group="posts" data-index="{{ loop.index0 }}"
+                aria-label="Open post {{ loop.index }}">
+          <img src="{{ item.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+          {% if item.kind == 'video' %}<span class="play-badge" aria-hidden="true">▶</span>{% endif %}
+        </button>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="notice">{{ t('p_no_posts') }}</p>
+      {% endif %}
+    </section>
+  </div>
+</main>
+
+<div class="viewer" id="viewer" hidden>
+  <div class="viewer-backdrop" data-close></div>
+  <div class="viewer-shell" role="dialog" aria-modal="true" aria-label="Media viewer">
+    <div class="viewer-stage">
+      <div class="viewer-progress" id="viewer-progress" aria-hidden="true"></div>
+      <div class="viewer-top">
+        <img class="viewer-avatar" id="viewer-avatar" src="{{ profile.avatar or '/static/img/avatar.svg' }}" alt="">
+        <div class="viewer-meta">
+          <strong>@{{ profile.username }}</strong>
+          <span id="viewer-time"></span>
+        </div>
+        <button class="icon-btn" id="viewer-close" type="button" aria-label="{{ t('v_close') }}">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="viewer-media" id="viewer-media"></div>
+
+      <button class="viewer-nav viewer-prev" id="viewer-prev" type="button" aria-label="Previous">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7"/>
+        </svg>
+      </button>
+      <button class="viewer-nav viewer-next" id="viewer-next" type="button" aria-label="Next">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+
+      <div class="viewer-bottom">
+        <p class="viewer-caption" id="viewer-caption"></p>
+        <div class="viewer-actions">
+          <a class="btn btn-light btn-sm" id="viewer-download" href="#" download>{{ t('v_download') }}</a>
+          <a class="btn btn-ghost-dark btn-sm" id="viewer-permalink" href="#" target="_blank" rel="noopener nofollow">Instagram</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="profile-data" type="application/json">{{ profile|tojson }}</script>
+{% endblock %}

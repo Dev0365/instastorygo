@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block body_class %}page-home{% endblock %}
+{% block content %}
+<main>
+  {% if not api_configured %}
+  <div class="container">
+    <p class="config-banner">{{ t('config_notice') }}</p>
+  </div>
+  {% endif %}
+  <section class="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <span class="pill">{{ t('hero_badge') }}</span>
+      <h1 class="hero-title">
+        {{ t('hero_title') }}<br>
+        <span class="grad-text">{{ t('hero_accent') }}</span>
+      </h1>
+      <p class="hero-sub">{{ t('hero_sub') }}</p>
+
+      <form class="search" id="search-form" novalidate
+            data-err-invalid="{{ t('err_invalid') }}"
+            data-err-not-found="{{ t('err_not_found') }}"
+            data-err-rate="{{ t('err_rate') }}"
+            data-err-generic="{{ t('err_not_found') }}">
+        <div class="search-field">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m16.5 16.5 4 4"/>
+          </svg>
+          <input id="search-input" name="q" type="text" inputmode="text"
+                 autocomplete="off" autocapitalize="off" spellcheck="false"
+                 placeholder="{{ t('placeholder') }}" aria-label="{{ t('placeholder') }}">
+        </div>
+        <button class="btn btn-primary" type="submit" id="search-btn">
+          <span class="btn-label">{{ t('search_btn') }}</span>
+          <span class="spinner" hidden aria-hidden="true"></span>
+        </button>
+      </form>
+      <p class="search-hint" id="search-hint" role="status" aria-live="polite">{{ t('hint') }}</p>
+      <p class="anon-note">{{ t('anon_note') }}</p>
+
+      <div class="search-results" id="search-results" data-label="{{ t('search_results') }}" hidden></div>
+
+      <div class="recent" id="recent-lookups" hidden>
+        <div class="recent-head">
+          <span class="recent-title">{{ t('recent_title') }}</span>
+          <button class="recent-clear" type="button" id="recent-clear">{{ t('recent_clear') }}</button>
+        </div>
+        <div class="recent-list" id="recent-list"></div>
+        <p class="recent-note">{{ t('recent_note') }}</p>
+      </div>
+
+      <div class="examples">
+        <a class="chip" href="/nasa/">@nasa</a>
+        <a class="chip" href="/natgeo/">@natgeo</a>
+        <a class="chip" href="/nike/">@nike</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-head">
+        <h2>{{ t('features_title') }}</h2>
+        <p>{{ t('features_sub') }}</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="feature-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 3 4.5 6v6c0 4.4 3.1 8.2 7.5 9 4.4-.8 7.5-4.6 7.5-9V6L12 3Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+          <h3>{{ t('f1_t') }}</h3>
+          <p>{{ t('f1_d') }}</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="4" width="12" height="16" rx="3"/>
+              <path d="M15 9h3a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-3"/>
+              <path d="m8.5 10 3 2-3 2v-4Z" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <h3>{{ t('f2_t') }}</h3>
+          <p>{{ t('f2_d') }}</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="m7.5 10.5 4.5 4.5 4.5-4.5"/>
+              <path d="M4 19h16"/>
+            </svg>
+          </span>
+          <h3>{{ t('f3_t') }}</h3>
+          <p>{{ t('f3_d') }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="how">
+    <div class="container">
+      <div class="section-head">
+        <h2>{{ t('how_title') }}</h2>
+        <p>{{ t('how_sub') }}</p>
+      </div>
+      <ol class="step-grid">
+        <li class="step-card">
+          <span class="step-number">1</span>
+          <h3>{{ t('s1_t') }}</h3>
+          <p>{{ t('s1_d') }}</p>
+        </li>
+        <li class="step-card">
+          <span class="step-number">2</span>
+          <h3>{{ t('s2_t') }}</h3>
+          <p>{{ t('s2_d') }}</p>
+        </li>
+        <li class="step-card">
+          <span class="step-number">3</span>
+          <h3>{{ t('s3_t') }}</h3>
+          <p>{{ t('s3_d') }}</p>
+        </li>
+        <li class="step-card">
+          <span class="step-number">4</span>
+          <h3>{{ t('s4_t') }}</h3>
+          <p>{{ t('s4_d') }}</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="privacy">
+    <div class="container container-narrow">
+      <div class="section-head">
+        <h2>{{ t('privacy_title') }}</h2>
+        <p>{{ t('privacy_sub') }}</p>
+      </div>
+      <ul class="privacy-list">
+        <li>{{ t('privacy_p1') }}</li>
+        <li>{{ t('privacy_p2') }}</li>
+        <li>{{ t('privacy_p3') }}</li>
+      </ul>
+      <p class="privacy-more"><a class="text-link" href="/privacy/">{{ t('privacy_link') }} →</a></p>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="container container-narrow">
+      <div class="section-head">
+        <h2>{{ t('faq_title') }}</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>{{ t('q1') }}</summary>
+          <p>{{ t('a1') }}</p>
+        </details>
+        <details class="faq-item">
+          <summary>{{ t('q2') }}</summary>
+          <p>{{ t('a2') }}</p>
+        </details>
+        <details class="faq-item">
+          <summary>{{ t('q3') }}</summary>
+          <p>{{ t('a3') }}</p>
+        </details>
+        <details class="faq-item">
+          <summary>{{ t('q4') }}</summary>
+          <p>{{ t('a4') }}</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="cta-band">
+        <div>
+          <h2>{{ t('cta_title') }}</h2>
+          <p>{{ t('cta_text') }}</p>
+        </div>
+        <a class="btn btn-light" href="#search-form">{{ t('cta_btn') }}</a>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}

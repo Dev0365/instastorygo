@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body_class %}page-info{% endblock %}
+{% block content %}
+<main class="info-page">
+  <div class="container container-narrow">
+    <h1>{{ page_heading }}</h1>
+    <div class="faq-list faq-page">
+      {% for item in faq_items %}
+      <details class="faq-item">
+        <summary>{{ item.q }}</summary>
+        <p>{{ item.a }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+</main>
+{% endblock %}

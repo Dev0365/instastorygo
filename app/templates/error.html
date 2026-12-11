@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body_class %}page-error{% endblock %}
+{% block content %}
+<main class="error-page">
+  <div class="container container-narrow">
+    <p class="error-code">{{ status_code }}</p>
+    <h1>{{ error_title }}</h1>
+    <p>{{ error_message }}</p>
+    {% if error_hint %}
+    <p class="error-hint">{{ error_hint }}</p>
+    {% endif %}
+    <a class="btn btn-primary" href="/{{ lang }}/">{{ t('p_back') }}</a>
+    <p class="error-trust"><a class="text-link" href="/trust/">How access works →</a></p>
+  </div>
+</main>
+{% endblock %}

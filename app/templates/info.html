@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body_class %}page-info{% endblock %}
+{% block content %}
+<main class="info-page">
+  <div class="container container-narrow">
+    <h1>{{ page_heading }}</h1>
+    <p class="info-updated">{{ page_updated }}</p>
+    {% for section in page_sections %}
+    <h2>{{ section.heading }}</h2>
+    {% for para in section.paragraphs %}<p>{{ para }}</p>{% endfor %}
+    {% if section.bullets %}
+    <ul>{% for bullet in section.bullets %}<li>{{ bullet }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}
