@@ -737,7 +737,7 @@ async def root(request: Request) -> HTMLResponse:
 
 
 INFO_UPDATED = "2026-12-13"
-PRIVACY_CONTACT_EMAIL = "sivakrishnadevavarapu@gmail.com"
+PRIVACY_CONTACT_EMAIL = "dvskwork@gmail.com"
 
 INFO_PAGES: dict[str, dict[str, Any]] = {
     "about": {
@@ -948,7 +948,7 @@ INFO_PAGES: dict[str, dict[str, Any]] = {
 
 def _contact_page() -> dict[str, Any]:
     reach = [
-        f"Email: {settings.contact_email or PRIVACY_CONTACT_EMAIL}",
+        f"Email: {PRIVACY_CONTACT_EMAIL}",
         "For content and removal requests, include the username and URL in question.",
     ]
     return {

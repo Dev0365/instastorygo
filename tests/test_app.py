@@ -89,7 +89,7 @@ class AppTestCase(unittest.TestCase):
             "Data deletion instructions",
             "Security",
             "Contact",
-            "sivakrishnadevavarapu@gmail.com",
+            "dvskwork@gmail.com",
         ):
             self.assertIn(section, response.text)
         self.assertIn('href="/data-deletion/"', response.text)
@@ -98,7 +98,7 @@ class AppTestCase(unittest.TestCase):
         response = self.client.get("/data-deletion/")
         self.assertEqual(response.status_code, 200)
         self.assertIn(
-            'href="mailto:sivakrishnadevavarapu@gmail.com"', response.text
+            'href="mailto:dvskwork@gmail.com"', response.text
         )
         self.assertIn("does not automatically delete data", response.text)
 
