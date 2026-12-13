@@ -62,6 +62,35 @@ class TTLCache:
             self._db.execute("DELETE FROM cache WHERE key = ?", (key,))
             self._db.commit()
 
+    def delete_profile(self, username: str) -> int:
+        target = username.casefold()
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT key, value FROM cache WHERE key LIKE 'profile:%'"
+            ).fetchall()
+            keys = []
+            for key, value in rows:
+                try:
+                    profile = json.loads(value)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(profile, dict):
+                    continue
+                names = (
+                    profile.get("username"),
+                    profile.get("requested_username"),
+                )
+                if any(
+                    isinstance(name, str) and name.casefold() == target
+                    for name in names
+                ):
+                    keys.append(key)
+            if not keys:
+                return 0
+            self._db.executemany("DELETE FROM cache WHERE key = ?", [(key,) for key in keys])
+            self._db.commit()
+            return len(keys)
+
     def purge(self) -> int:
         with self._lock:
             cur = self._db.execute("DELETE FROM cache WHERE expires < ?", (time.time(),))

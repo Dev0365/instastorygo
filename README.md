@@ -325,3 +325,19 @@ Railway walkthrough: volume, variables, domain, Meta redirect URI and costs.
 
 Not affiliated with Instagram or Meta. Media belongs to its owners. The app
 reads only data the operator is authorised to access through Meta's APIs.
+
+## Data deletion requests
+
+Visitors can request removal of matching lookup-history and cached profile
+records by emailing the address on `/data-deletion/` with the Instagram username
+and InstaStoryGo page URL. After reviewing a request, an operator can remove the
+app's local records with:
+
+```bash
+python -m scripts.delete_lookup_data <username> --data-dir <data-directory>
+```
+
+The command requires both `cache.db` and `lookups.db` to exist and removes only
+matching lookup rows and cached profile entries. It does not revoke OAuth
+connections or delete information held by Meta, a configured third-party
+provider, the host, or the user's browser.

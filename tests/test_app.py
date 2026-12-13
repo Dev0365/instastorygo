@@ -71,11 +71,36 @@ class AppTestCase(unittest.TestCase):
         self.assertIn("La curiosidad empieza aquí.", spanish.text)
 
     def test_info_pages_render(self) -> None:
-        for slug in ("about", "contact", "privacy", "terms"):
+        for slug in ("about", "contact", "privacy", "terms", "data-deletion"):
             response = self.client.get(f"/{slug}/")
             self.assertEqual(response.status_code, 200, slug)
             self.assertIn("InstaStoryGo", response.text)
             self.assertIn(f'rel="canonical" href="{main.settings.base_url}/{slug}/"', response.text)
+
+    def test_privacy_policy_covers_data_handling(self) -> None:
+        response = self.client.get("/privacy/")
+        for section in (
+            "Information collected",
+            "How information is used",
+            "Instagram and Meta API processing",
+            "Sharing and service providers",
+            "Cookies and browser storage",
+            "Retention",
+            "Data deletion instructions",
+            "Security",
+            "Contact",
+            "sivakrishnadevavarapu@gmail.com",
+        ):
+            self.assertIn(section, response.text)
+        self.assertIn('href="/data-deletion/"', response.text)
+
+    def test_data_deletion_instructions_are_public(self) -> None:
+        response = self.client.get("/data-deletion/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            'href="mailto:sivakrishnadevavarapu@gmail.com"', response.text
+        )
+        self.assertIn("does not automatically delete data", response.text)
 
     def test_trust_page(self) -> None:
         response = self.client.get("/trust/")
@@ -96,13 +121,13 @@ class AppTestCase(unittest.TestCase):
 
     def test_footer_links_info_pages(self) -> None:
         response = self.client.get("/en/")
-        for slug in ("about", "contact", "privacy", "terms", "trust"):
+        for slug in ("about", "contact", "privacy", "terms", "trust", "data-deletion"):
             self.assertIn(f'href="/{slug}/"', response.text)
         self.assertIn('href="/en/faq/"', response.text)
 
     def test_sitemap_lists_info_pages(self) -> None:
         xml = self.client.get("/sitemap.xml").text
-        for slug in ("about", "contact", "privacy", "terms", "trust"):
+        for slug in ("about", "contact", "privacy", "terms", "trust", "data-deletion"):
             self.assertIn(f"/{slug}/</loc>", xml)
         self.assertIn("/en/faq/</loc>", xml)
 
@@ -292,6 +317,32 @@ class AppTestCase(unittest.TestCase):
         rows = [row for row in main.store.recent(20) if row["requested_username"] == "ghost"]
         self.assertTrue(rows)
         self.assertEqual(rows[0]["status"], "not_found")
+
+    def test_lookup_and_cache_records_can_be_removed_by_username(self) -> None:
+        main.store.record(requested="delete-me", returned="delete-me", source="test", status="ok")
+        main.store.record(requested="keep-me", returned="keep-me", source="test", status="ok")
+        main.cache.set(
+            "profile:test:delete-me",
+            {"username": "delete-me", "requested_username": "delete-me"},
+            900,
+        )
+        main.cache.set(
+            "profile:test:keep-me",
+            {"username": "keep-me", "requested_username": "keep-me"},
+            900,
+        )
+
+        self.assertEqual(main.store.delete_for_username("DELETE-ME"), 1)
+        self.assertEqual(main.cache.delete_profile("DELETE-ME"), 1)
+        self.assertFalse(
+            [
+                row
+                for row in main.store.recent(200)
+                if row["requested_username"] == "delete-me"
+            ]
+        )
+        self.assertIsNone(main.cache.get("profile:test:delete-me"))
+        self.assertIsNotNone(main.cache.get("profile:test:keep-me"))
 
     def test_download_proxy_blocks_foreign_hosts(self) -> None:
         response = self.client.get(

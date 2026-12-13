@@ -81,6 +81,7 @@ RESERVED = {
     "sitemap.xml",
     "terms",
     "privacy",
+    "data-deletion",
     "contact",
     "about",
     "admin",
@@ -706,7 +707,7 @@ async def sitemap() -> PlainTextResponse:
             f"<url><loc>{base}/{code}/faq/</loc><lastmod>{today}</lastmod>"
             f"<changefreq>monthly</changefreq><priority>0.7</priority>{faq_links}</url>"
         )
-    for slug in (*INFO_PAGES, "contact"):
+    for slug in (*INFO_PAGES, "contact", "data-deletion"):
         entries.append(
             f"<url><loc>{base}/{slug}/</loc><lastmod>{today}</lastmod>"
             "<changefreq>monthly</changefreq><priority>0.6</priority></url>"
@@ -735,7 +736,8 @@ async def root(request: Request) -> HTMLResponse:
 
 
 
-INFO_UPDATED = "2026-12-08"
+INFO_UPDATED = "2026-12-13"
+PRIVACY_CONTACT_EMAIL = "sivakrishnadevavarapu@gmail.com"
 
 INFO_PAGES: dict[str, dict[str, Any]] = {
     "about": {
@@ -838,43 +840,68 @@ INFO_PAGES: dict[str, dict[str, Any]] = {
     },
     "privacy": {
         "title": "Privacy Policy",
-        "description": "What InstaStoryGo stores, what it never collects, and what anonymous viewing does and does not mean.",
+        "description": "Information InstaStoryGo collects, how it is processed, retention, cookies, and how to request deletion.",
         "schema": "PrivacyPolicy",
         "sections": [
             {
-                "heading": "What we collect",
+                "heading": "Information collected",
                 "paragraphs": [
-                    "When you search, we store the requested username, the provider source, the result status and a timestamp. This is used to debug failures and measure reliability.",
+                    "When you search, the app receives the username or Instagram profile URL you submit. For each lookup attempt it records the requested username, any returned username, the data provider/source, retrieval time, verification status, profile URL, result status and, for failures, an error description in a local SQLite database. It does not ask visitors to create an account or provide a password.",
+                    "The app uses the request's client IP address (or forwarded client address supplied by the hosting proxy) in memory for rate limiting. The rate limiter keeps recent request timestamps for about one minute; the app does not add that address to the lookup database.",
+                    "The browser may save up to eight recently viewed usernames in localStorage so the site's recent-lookups feature can display them. This is stored in your browser, is not a cookie, and remains until you clear it or clear the site's browser storage.",
                 ],
             },
             {
-                "heading": "What we do not collect",
+                "heading": "How information is used",
                 "paragraphs": [
-                    "No user accounts, no passwords, no advertising identifiers and no third-party analytics scripts. We do not sell data.",
+                    "Submitted usernames are used to request the corresponding profile information, render search results, enforce rate limits, and diagnose failed requests. Successful profile responses are cached for 15 minutes by default (the duration can be changed by the service operator) and expired cache entries are removed automatically.",
                 ],
             },
             {
-                "heading": "Cookies",
+                "heading": "Instagram and Meta API processing",
                 "paragraphs": [
-                    "Public pages set no tracking cookies. A short-lived cookie is used only during the optional Instagram connection flow for the site operator.",
+                    "The server sends the requested username to the provider configured for the service. When a Meta/Instagram provider is configured, the request is made to Meta's Instagram or Graph API using server-side credentials. Returned public profile fields and media may be rendered or cached by the app. The app does not receive a visitor's Instagram password or OAuth token. OAuth codes and tokens are processed only when the service operator connects an account; any stored connection token is held server-side and is not included in pages or API responses.",
+                    "Meta processes API requests under its own terms and privacy policy. InstaStoryGo can access only the accounts and data permitted by the configured API product, permissions, and account authorization.",
                 ],
             },
             {
-                "heading": "Your IP address",
+                "heading": "Sharing and service providers",
                 "paragraphs": [
-                    "Rate limiting keeps your IP in memory for a short window and does not store it with lookup results.",
+                    "The username lookup is sent to the configured data provider. Depending on the service configuration, this may be Meta/Instagram and may also include a licensed third-party profile-data provider. If such a provider is enabled, it receives the username and lookup request needed to return profile data. The hosting provider (Render, as identified for this deployment) processes requests and runs the app. Profile images, fonts, and media may be requested from their source services, including Google Fonts and Instagram/Meta media hosts. The app does not include advertising or analytics integrations in its code.",
+                    "The app does not sell lookup records. Provider configuration can change; the service operator should keep this notice accurate if enabled providers change.",
+                ],
+            },
+            {
+                "heading": "Cookies and browser storage",
+                "paragraphs": [
+                    "Ordinary public browsing does not set an app tracking cookie. During the operator's optional Instagram authorization flow, the app sets a short-lived OAuth state cookie (up to 10 minutes) to validate the callback and removes it after a successful callback. It is HttpOnly, SameSite=Lax, and Secure when the configured base URL uses HTTPS. Recent usernames are stored separately in browser localStorage as described above.",
                 ],
             },
             {
                 "heading": "Retention",
                 "paragraphs": [
-                    "Lookup records are kept for operational debugging and can be removed on request.",
+                    "Successful profile cache entries expire after 15 minutes by default, subject to the operator's cache setting. Lookup audit records have no automatic expiry in the current app and remain in its SQLite storage until manually removed or the storage is otherwise removed. Browser recent-lookups remain until cleared. A token stored through OAuth remains until the operator disconnects or replaces that connection; an environment-supplied token remains until the operator changes or removes it. The app does not set a fixed retention period for hosting-provider or upstream-provider logs.",
                 ],
             },
             {
-                "heading": "Anonymous is not invisible",
+                "heading": "Data deletion instructions",
                 "paragraphs": [
-                    "We never ask you to sign in, but requests still reach Instagram's servers. We cannot guarantee that Instagram or an account owner will not see aggregate API traffic.",
+                    "To request removal of lookup history or cached profile data held by InstaStoryGo, email " + PRIVACY_CONTACT_EMAIL + " with the username and profile URL. The app's operator will review the request and remove matching lookup and cache records from the app's local databases. This does not remove content or records held by Meta, a configured third-party provider, or the hosting provider, and it does not prevent data from being fetched again if a new lookup is made.",
+                    "You can clear recent usernames stored in your browser by using the site's recent-lookups clear control when available, or by clearing local site data in your browser. To disconnect an Instagram account connected through OAuth by the service operator, the operator can use the app's disconnect function. An environment-supplied token must instead be removed or replaced in the deployment configuration. Revoking the app's access through Instagram/Meta settings is also separate from deletion of visitor lookup records.",
+                ],
+                "link_href": "/data-deletion/",
+                "link_text": "Read the data deletion instructions.",
+            },
+            {
+                "heading": "Security",
+                "paragraphs": [
+                    "The app keeps API credentials server-side, uses HTTPS when deployed with HTTPS, validates usernames, applies in-memory rate limiting, and sets OAuth token database files to restrictive 0600 permissions where supported. No method of internet transmission or storage is guaranteed to be completely secure.",
+                ],
+            },
+            {
+                "heading": "Contact",
+                "paragraphs": [
+                    "For privacy questions or data-deletion requests, contact " + PRIVACY_CONTACT_EMAIL + ". Include the username and page URL relevant to your request; do not email passwords, access tokens, or other credentials.",
                 ],
             },
         ],
@@ -920,15 +947,10 @@ INFO_PAGES: dict[str, dict[str, Any]] = {
 
 
 def _contact_page() -> dict[str, Any]:
-    if settings.contact_email:
-        reach = [
-            f"Email: {settings.contact_email}",
-            "We answer content and removal requests with the username and URL in question.",
-        ]
-    else:
-        reach = [
-            "A contact address has not been configured for this deployment yet. If you run this site, set CONTACT_EMAIL to publish one.",
-        ]
+    reach = [
+        f"Email: {settings.contact_email or PRIVACY_CONTACT_EMAIL}",
+        "For content and removal requests, include the username and URL in question.",
+    ]
     return {
         "title": "Contact",
         "description": "How to report a problem, request removal of a cached result, or report a security issue.",
@@ -1051,6 +1073,38 @@ async def contact_page(request: Request) -> HTMLResponse:
 async def privacy_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request, name="info.html", context=_info_context(request, "privacy")
+    )
+
+
+@app.get("/data-deletion/", response_class=HTMLResponse)
+async def data_deletion_page(request: Request) -> HTMLResponse:
+    canonical = f"{settings.base_url}/data-deletion/"
+    return templates.TemplateResponse(
+        request=request,
+        name="data_deletion.html",
+        context=base_context(
+            request,
+            "en",
+            page_heading="Data Deletion Instructions",
+            page_title="Data Deletion Instructions · InstaStoryGo",
+            page_description=(
+                "How to request deletion of lookup history and cached profile data "
+                "held by InstaStoryGo."
+            ),
+            canonical=canonical,
+            alternates=[],
+            page_updated=f"Last updated {INFO_UPDATED}",
+            contact_email=PRIVACY_CONTACT_EMAIL,
+            page_jsonld=_jsonld(
+                {
+                    "@context": "https://schema.org",
+                    "@type": "WebPage",
+                    "name": "Data Deletion Instructions",
+                    "url": canonical,
+                    "isPartOf": {"@id": f"{settings.base_url}/#website"},
+                }
+            ),
+        ),
     )
 
 

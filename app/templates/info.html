@@ -11,6 +11,7 @@
     {% if section.bullets %}
     <ul>{% for bullet in section.bullets %}<li>{{ bullet }}</li>{% endfor %}</ul>
     {% endif %}
+    {% if section.link_href %}<p><a href="{{ section.link_href }}">{{ section.link_text }}</a></p>{% endif %}
     {% endfor %}
   </div>
 </main>

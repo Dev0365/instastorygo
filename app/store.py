@@ -91,5 +91,15 @@ class LookupStore:
         )
         return [dict(zip(keys, row)) for row in rows]
 
+    def delete_for_username(self, username: str) -> int:
+        with self._lock:
+            cursor = self._db.execute(
+                "DELETE FROM lookups WHERE requested_username = ? COLLATE NOCASE "
+                "OR returned_username = ? COLLATE NOCASE",
+                (username, username),
+            )
+            self._db.commit()
+            return cursor.rowcount
+
     def close(self) -> None:
         self._db.close()
