@@ -70,6 +70,9 @@ class Settings:
     unified_version: str
     unified_redirect_uri: str
     oauth_setup_key: str
+    meta_app_id: str
+    meta_app_secret: str
+    meta_graph_version: str
     third_party_url: str
     third_party_key: str
     third_party_name_search: bool
@@ -144,6 +147,9 @@ def get_settings() -> Settings:
             "IG_UNIFIED_REDIRECT_URI", f"{base_url}/auth/callback"
         ).strip(),
         oauth_setup_key=os.getenv("OAUTH_SETUP_KEY", "").strip(),
+        meta_app_id=os.getenv("META_APP_ID", "").strip(),
+        meta_app_secret=os.getenv("META_APP_SECRET", "").strip(),
+        meta_graph_version=os.getenv("META_GRAPH_VERSION", "v27.0").strip(),
         third_party_url=os.getenv("THIRD_PARTY_API_URL", "").strip(),
         third_party_key=os.getenv("THIRD_PARTY_API_KEY", "").strip(),
         third_party_name_search=os.getenv("THIRD_PARTY_NAME_SEARCH", "").lower()
