@@ -12,7 +12,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
@@ -445,6 +445,73 @@ def render_landing(request: Request, lang: str) -> HTMLResponse:
         request=request,
         name="index.html",
         context=base_context(request, lang),
+    )
+
+
+@app.post("/api/admin/token-exchange")
+async def exchange_short_lived_token(
+    request: Request,
+    x_setup_key: str = Header(default="", alias="X-Setup-Key"),
+) -> Response:
+    """Exchange a short-lived Meta user token without exposing app credentials."""
+    if not settings.oauth_setup_key or not secrets.compare_digest(
+        x_setup_key, settings.oauth_setup_key
+    ):
+        raise HTTPException(status_code=403, detail="Admin authorization failed.")
+    if not settings.meta_app_id or not settings.meta_app_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="META_APP_ID and META_APP_SECRET are not configured.",
+        )
+
+    try:
+        body = await request.json()
+    except (ValueError, json.JSONDecodeError):
+        raise HTTPException(status_code=400, detail="Send a JSON body with access_token.")
+
+    short_token = body.get("access_token") if isinstance(body, dict) else None
+    if (
+        not isinstance(short_token, str)
+        or not short_token.strip()
+        or len(short_token) > 4096
+        or any(char.isspace() for char in short_token)
+    ):
+        raise HTTPException(status_code=400, detail="A valid access_token is required.")
+
+    params = {
+        "grant_type": "fb_exchange_token",
+        "client_id": settings.meta_app_id,
+        "client_secret": settings.meta_app_secret,
+        "fb_exchange_token": short_token,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=settings.request_timeout) as client:
+            upstream = await client.get(
+                f"https://graph.facebook.com/{settings.meta_graph_version}/oauth/access_token",
+                params=params,
+            )
+        payload = upstream.json()
+    except (httpx.RequestError, ValueError):
+        raise HTTPException(status_code=502, detail="Could not contact Meta token service.")
+
+    if not upstream.is_success or not isinstance(payload, dict) or not payload.get("access_token"):
+        error = payload.get("error", {}) if isinstance(payload, dict) else {}
+        detail = {
+            "error": "meta_exchange_failed",
+            "message": str(error.get("message") or "Meta rejected the token exchange."),
+        }
+        if error.get("code") is not None:
+            detail["code"] = error["code"]
+        raise HTTPException(status_code=400, detail=detail)
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "token_type": payload.get("token_type", "bearer"),
+            "expires_in": payload.get("expires_in"),
+            "access_token": payload["access_token"],
+        },
+        headers={"Cache-Control": "no-store", "Pragma": "no-cache"},
     )
 
 
