@@ -39,7 +39,7 @@ STRINGS: dict[str, dict[str, str]] = {'en': {'nav_features': 'Features',
         's3_t': 'Browse the posts',
         's3_d': "Open any post in the viewer and move through the account's media.",
         's4_t': 'Save if you need to',
-        's4_d': 'Download an image or clip straight from the viewer.',
+        's4_d': 'Save media only when the connected API returns a supported source URL.',
         'faq_title': 'Frequently asked questions',
         'q1': 'Do I need an Instagram account?',
         'a1': 'No. You only need the username of a public Business or Creator account. '
@@ -49,8 +49,9 @@ STRINGS: dict[str, dict[str, str]] = {'en': {'nav_features': 'Features',
               'an authorised Business account. Every profile shows its source, retrieval time '
               'and verification status.',
         'q3': 'What can I download?',
-        'a3': 'Photos and videos that are publicly available on the profile, in their original '
-              'format.',
+        'a3': 'Only media returned by the connected provider and served from an allowlisted '
+              'Instagram or Meta CDN URL can be downloaded. Instagram post links are not '
+              'resolved by this service.',
         'q4': 'Does it work on my phone?',
         'a4': 'Yes. The interface is responsive and works in any modern mobile or desktop '
               'browser.',

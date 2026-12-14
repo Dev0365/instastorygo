@@ -1,7 +1,7 @@
 # InstaStoryGo
 
-**Stories. Anytime. Anonymously.** — a public Instagram viewer for Business and
-Creator accounts.
+**Public Instagram media, transparently.** — profile information and media from
+the connected API for eligible Business and Creator accounts.
 
 Brand tokens: `#F26B38` sunset orange, `#E94B83` coral, `#28202D` charcoal,
 `#F6DDF8` lavender, `#FFE5D8` soft orange, `#F4F3F6` light grey, `#716A76`
@@ -12,6 +12,14 @@ artwork is available.
 Instagram profile viewer built with FastAPI, server-rendered Jinja and vanilla
 JavaScript. Every profile comes from a real Instagram source; when a request
 cannot be served, the app returns a specific error instead of inventing data.
+
+The profile page uses one media gallery for posts, Reels, Stories, Highlights
+and reposts. Carousel albums remain one post and keep their children grouped
+under the Instagram parent media ID. The modal supports carousel navigation,
+video playback and source-backed media details when the API returns them.
+Stories and Highlights appear only when a configured provider returns them;
+Meta Graph Business Discovery does not expose them for other accounts. Download
+links are limited to API-provided HTTPS Instagram/Meta CDN media URLs.
 
 ## Three ways to connect Instagram
 

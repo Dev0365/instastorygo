@@ -17,10 +17,19 @@
       <span class="logo-text">Insta<span class="grad-text">Story</span>Go</span>
     </a>
 
-    <nav class="site-nav" aria-label="Main">
-      <a href="/{{ lang }}/#features">{{ t('nav_features') }}</a>
-      <a href="/{{ lang }}/#how">{{ t('nav_how') }}</a>
-      <a href="/{{ lang }}/#faq">{{ t('nav_faq') }}</a>
+    <nav class="site-nav" aria-label="Tools">
+      <a href="/{{ lang }}/#downloader">Instagram Video Downloader</a>
+      <a href="/{{ lang }}/#story-viewer">Instagram Story Downloader</a>
+      <details class="more-tools">
+        <summary>More Tools</summary>
+        <div class="more-tools-menu">
+          <a href="/{{ lang }}/#downloader">Reels Downloader</a>
+          <a href="/{{ lang }}/#downloader">Post Downloader</a>
+          <a href="/{{ lang }}/#features">How it works</a>
+          <a href="/{{ lang }}/#downloader">Instagram Video Downloader</a>
+          <a href="/{{ lang }}/#story-viewer">Instagram Story Downloader</a>
+        </div>
+      </details>
     </nav>
 
     <details class="lang-switch">
@@ -41,3 +50,11 @@
     </details>
   </div>
 </header>
+<nav class="tool-tabs" aria-label="Instagram tools">
+  <div class="container tool-tabs-inner">
+    {% for tab in [('post', 'Post'), ('reels', 'Reels'), ('stories', 'Story'), ('highlights', 'Highlights'), ('reposts', 'Reposts'), ('downloader', 'Downloader')] %}
+    <a href="/{{ lang }}/#{{ 'downloader' if tab[0] == 'downloader' else 'story-viewer' }}"
+       data-global-tab="{{ tab[0] }}">{{ tab[1] }}</a>
+    {% endfor %}
+  </div>
+</nav>

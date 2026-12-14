@@ -25,7 +25,11 @@ PROFILE_FIELDS = (
     "username,name,biography,website,profile_picture_url,"
     "followers_count,follows_count,media_count"
 )
-MEDIA_FIELDS = "id,media_type,media_url,thumbnail_url,permalink,timestamp,caption"
+MEDIA_FIELDS = (
+    "id,media_type,media_product_type,media_url,thumbnail_url,permalink,"
+    "timestamp,caption,like_count,comments_count,"
+    "children{id,media_type,media_url,thumbnail_url}"
+)
 
 
 class UnifiedLoginProvider:

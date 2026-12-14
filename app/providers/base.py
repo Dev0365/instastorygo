@@ -7,13 +7,17 @@ from typing import Any, Protocol
 @dataclass
 class Media:
     id: str
-    kind: str  # "image" | "video"
+    kind: str  # "image" | "video" | "carousel"
     url: str
     thumbnail: str
     timestamp: int | None = None
     permalink: str = ""
     caption: str = ""
     download_name: str = ""
+    children: list[Media] = field(default_factory=list)
+    likes: int | None = None
+    comments: int | None = None
+    product_type: str | None = None
 
 
 @dataclass

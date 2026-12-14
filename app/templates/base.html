@@ -20,10 +20,7 @@
   <meta name="twitter:description" content="{{ page_description }}">
   <meta name="theme-color" content="#F26B38">
   <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/app.css?v=4">
   <script type="application/ld+json">{{ site_jsonld|safe }}</script>
   {% if profile_jsonld %}<script type="application/ld+json">{{ profile_jsonld|safe }}</script>{% endif %}
   {% if page_jsonld %}<script type="application/ld+json">{{ page_jsonld|safe }}</script>{% endif %}
@@ -33,7 +30,7 @@
   {% include "_header.html" %}
   {% block content %}{% endblock %}
   {% include "_footer.html" %}
-  <script src="/static/js/app.js" defer></script>
+  <script src="/static/js/app.js?v=4" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

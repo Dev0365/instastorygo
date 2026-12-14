@@ -25,7 +25,11 @@ ME_FIELDS = (
     "id,user_id,username,name,account_type,profile_picture_url,"
     "followers_count,follows_count,media_count,biography,website"
 )
-MEDIA_FIELDS = "id,media_type,media_url,thumbnail_url,permalink,timestamp,caption"
+MEDIA_FIELDS = (
+    "id,media_type,media_product_type,media_url,thumbnail_url,permalink,"
+    "timestamp,caption,like_count,comments_count,"
+    "children{id,media_type,media_url,thumbnail_url}"
+)
 SCOPE = "instagram_business_basic"
 
 

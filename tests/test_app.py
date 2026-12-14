@@ -63,7 +63,7 @@ class AppTestCase(unittest.TestCase):
     def test_landing_pages(self) -> None:
         english = self.client.get("/en/")
         self.assertEqual(english.status_code, 200)
-        self.assertIn("Curiosity starts here.", english.text)
+        self.assertIn("Instagram Story Viewer", english.text)
         self.assertIn('lang="en"', english.text)
 
         spanish = self.client.get("/es/")
@@ -137,7 +137,12 @@ class AppTestCase(unittest.TestCase):
         self.assertIn('lang="en"', response.text)
 
     def test_search_accepts_username_and_url_forms(self) -> None:
-        for query in ("acme", "@acme", "https://www.instagram.com/acme/"):
+        for query in (
+            "acme",
+            "@acme",
+            "https://www.instagram.com/acme/",
+            "https://www.instagram.com/stories/acme/123456/",
+        ):
             response = self.client.get("/api/search", params={"q": query})
             self.assertEqual(response.status_code, 200, query)
             payload = response.json()
@@ -159,6 +164,8 @@ class AppTestCase(unittest.TestCase):
         self.assertGreater(profile["retrieved_at"], 0)
         self.assertFalse(profile["stories_supported"])
         self.assertGreater(len(profile["posts"]), 0)
+        album = next(item for item in profile["posts"] if item["id"] == "m4")
+        self.assertEqual(len(album["children"]), 2)
 
     def test_profile_page_shows_provenance_and_no_demo_assets(self) -> None:
         response = self.client.get("/acme/")
@@ -167,7 +174,7 @@ class AppTestCase(unittest.TestCase):
         self.assertIn("Instagram Graph API · Business Discovery", response.text)
         self.assertIn("Verified against source", response.text)
         self.assertIn("Stories are not available from this source", response.text)
-        self.assertIn('data-group="posts"', response.text)
+        self.assertIn('data-gallery-tab="posts"', response.text)
         self.assertIn("https://www.instagram.com/acme/", response.text)
         self.assertNotIn("/demo/", response.text)
 

@@ -76,6 +76,7 @@ RESERVED = {
     "static",
     "data",
     "health",
+    "stories",
     "favicon.ico",
     "robots.txt",
     "sitemap.xml",
@@ -278,7 +279,10 @@ def normalize_username(raw: str | None) -> str | None:
         parts = [part for part in parsed.path.split("/") if part]
         if not parts:
             return None
-        value = parts[0]
+        if parts[0].lower() == "stories" and len(parts) > 1:
+            value = parts[1]
+        else:
+            value = parts[0]
     value = value.strip().lstrip("@").strip().strip("/")
     if not USERNAME_RE.match(value) or not value.strip("."):
         return None
@@ -393,8 +397,17 @@ def base_context(request: Request, lang: str, **extra: Any) -> dict[str, Any]:
         "canonical": f"{settings.base_url}/{lang}/",
         "robots": "index, follow",
         "api_configured": provider.enabled,
-        "page_title": f"InstaStoryGo — {tr('hero_title')} {tr('hero_accent')}",
-        "page_description": tr("hero_sub"),
+        "page_title": (
+            "Instagram Story Viewer · InstaStoryGo"
+            if lang == "en"
+            else f"InstaStoryGo — {tr('hero_title')} {tr('hero_accent')}"
+        ),
+        "page_description": (
+            "Look up public Instagram profiles and media returned by the connected API. "
+            "Story and Highlights access depends on provider capabilities."
+            if lang == "en"
+            else tr("hero_sub")
+        ),
         "alternates": [
             {"code": code, "href": f"{settings.base_url}/{code}/"}
             for code in i18n.LANG_CODES

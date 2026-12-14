@@ -51,11 +51,13 @@
 
         <div class="profile-side">
           <a class="btn btn-ghost" href="{{ profile.profile_url }}" target="_blank" rel="noopener nofollow">
-            Instagram
+            View on Instagram
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M7 17 17 7M9 7h8v8"/>
             </svg>
           </a>
+          <button class="btn btn-ghost btn-sm" type="button" id="delete-profile"
+                  title="Removes this profile from this browser only">Delete</button>
         </div>
       </div>
 
@@ -69,69 +71,22 @@
     </section>
 
     <section class="panel">
-      <div class="panel-head">
-        <h2>{{ t('p_stories') }}</h2>
-        {% if profile.stories_supported and profile.stories %}
-        <span class="count">{{ profile.stories|length }}</span>
-        {% endif %}
-      </div>
-      {% if profile.stories_supported and profile.stories %}
-      <div class="media-grid stories-grid">
-        {% for item in profile.stories %}
-        <button class="media-card" type="button" data-group="stories" data-index="{{ loop.index0 }}"
-                aria-label="Open story {{ loop.index }}">
-          <img src="{{ item.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">
-          {% if item.timestamp %}<span class="media-badge">{{ item.timestamp|timeago }}</span>{% endif %}
-          {% if item.kind == 'video' %}<span class="play-badge" aria-hidden="true">▶</span>{% endif %}
-        </button>
+      <div class="profile-tabs" role="tablist" aria-label="Profile media">
+        {% for tab in [('posts', 'Posts'), ('reels', 'Reels'), ('stories', 'Stories'), ('highlights', 'Highlights'), ('reposts', 'Reposts')] %}
+        <button type="button" role="tab" id="tab-{{ tab[0] }}" aria-controls="media-panel"
+                aria-selected="{{ 'true' if loop.first else 'false' }}"
+                data-gallery-tab="{{ tab[0] }}">{{ tab[1] }}</button>
         {% endfor %}
       </div>
-      {% else %}
-      <p class="notice">{{ t('p_stories_unavailable') }}</p>
-      {% endif %}
-    </section>
-
-    {% if profile.highlights %}
-    <section class="panel">
-      <div class="panel-head">
-        <h2>{{ t('p_highlights') }}</h2>
-        <span class="count">{{ profile.highlights|length }}</span>
+      <div class="media-panel" id="media-panel" role="tabpanel" aria-labelledby="tab-posts"
+           data-empty-posts="{{ t('p_no_posts') }}"
+           data-empty-reels="No Reels were returned by the connected API."
+           data-empty-stories="{{ t('p_stories_unavailable') }}"
+           data-empty-highlights="Highlights are not available from the connected API."
+           data-empty-reposts="Reposts are not provided by the connected API.">
+        <div class="media-grid posts-grid" id="media-grid"></div>
+        <p class="notice" id="media-empty" hidden></p>
       </div>
-      <div class="highlight-grid">
-        {% for highlight in profile.highlights %}
-        <article class="highlight-card">
-          <button class="highlight-cover" type="button" data-group="highlight-{{ loop.index0 }}" data-index="0"
-                  aria-label="Open highlight {{ highlight.title }}">
-            <img src="{{ highlight.cover }}" alt="" loading="lazy" referrerpolicy="no-referrer">
-          </button>
-          <div class="highlight-body">
-            <h3>{{ highlight.title }}</h3>
-            <p>{{ highlight['items']|length }} ×</p>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    <section class="panel">
-      <div class="panel-head">
-        <h2>{{ t('p_posts') }}</h2>
-        <span class="count">{{ profile.posts|length }}</span>
-      </div>
-      {% if profile.posts %}
-      <div class="media-grid posts-grid">
-        {% for item in profile.posts %}
-        <button class="media-card" type="button" data-group="posts" data-index="{{ loop.index0 }}"
-                aria-label="Open post {{ loop.index }}">
-          <img src="{{ item.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">
-          {% if item.kind == 'video' %}<span class="play-badge" aria-hidden="true">▶</span>{% endif %}
-        </button>
-        {% endfor %}
-      </div>
-      {% else %}
-      <p class="notice">{{ t('p_no_posts') }}</p>
-      {% endif %}
     </section>
   </div>
 </main>
@@ -176,6 +131,30 @@
       </div>
     </div>
   </div>
+</div>
+
+<div class="post-viewer" id="post-viewer" hidden>
+  <div class="post-viewer-backdrop" data-post-close></div>
+  <section class="post-viewer-dialog" role="dialog" aria-modal="true" aria-label="Instagram post viewer">
+    <button class="icon-btn post-viewer-close" id="post-viewer-close" type="button" aria-label="Close">×</button>
+    <div class="post-viewer-image">
+      <button class="post-arrow post-prev" id="post-prev" type="button" aria-label="Previous image">‹</button>
+      <div id="post-media"></div>
+      <button class="post-arrow post-next" id="post-next" type="button" aria-label="Next image">›</button>
+      <span class="post-counter" id="post-counter"></span>
+    </div>
+    <aside class="post-details">
+      <div class="post-author">
+        <img src="{{ profile.avatar or '/static/img/avatar.svg' }}" alt="">
+        <strong>@{{ profile.username }}</strong>
+      </div>
+      <p id="post-caption"></p>
+      <div class="post-stats" id="post-stats"></div>
+      <div class="post-dots" id="post-dots" aria-label="Carousel position"></div>
+      <a class="post-permalink" id="post-permalink" href="{{ profile.profile_url }}" target="_blank" rel="noopener nofollow">View on Instagram</a>
+      <a class="btn btn-ghost post-download" id="post-download" href="#" download hidden>Download media</a>
+    </aside>
+  </section>
 </div>
 
 <script id="profile-data" type="application/json">{{ profile|tojson }}</script>

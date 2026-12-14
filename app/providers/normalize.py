@@ -38,7 +38,7 @@ def safe_int(value: Any) -> int | None:
 
 
 def parse_media_node(node: dict[str, Any]) -> list[Media]:
-    """Convert one Graph media node into zero or more Media items.
+    """Convert one Graph media node into one post, retaining carousel children.
 
     Nodes without a usable media URL are skipped rather than filled in.
     """
@@ -50,10 +50,13 @@ def parse_media_node(node: dict[str, Any]) -> list[Media]:
     caption = safe_text(node.get("caption")) or ""
     timestamp = epoch(node.get("timestamp"))
     parent_id = str(node.get("id") or "")
+    likes = safe_int(node.get("like_count"))
+    comments = safe_int(node.get("comments_count"))
+    product_type = safe_text(node.get("media_product_type"))
 
     if media_type == "CAROUSEL_ALBUM":
         children = (node.get("children") or {}).get("data") or []
-        items: list[Media] = []
+        slides: list[Media] = []
         for child in children:
             if not isinstance(child, dict):
                 continue
@@ -62,7 +65,7 @@ def parse_media_node(node: dict[str, Any]) -> list[Media]:
                 continue
             child_id = str(child.get("id") or parent_id)
             child_kind = "video" if str(child.get("media_type") or "").upper() == "VIDEO" else "image"
-            items.append(
+            slides.append(
                 Media(
                     id=child_id,
                     kind=child_kind,
@@ -74,8 +77,23 @@ def parse_media_node(node: dict[str, Any]) -> list[Media]:
                     download_name=f"instagram-{child_id}.{'mp4' if child_kind == 'video' else 'jpg'}",
                 )
             )
-        if items:
-            return items
+        if slides:
+            return [
+                Media(
+                    id=parent_id,
+                    kind="carousel",
+                    url=slides[0].url,
+                    thumbnail=slides[0].thumbnail,
+                    timestamp=timestamp,
+                    permalink=permalink,
+                    caption=caption,
+                    download_name=f"instagram-{parent_id}",
+                    children=slides,
+                    likes=likes,
+                    comments=comments,
+                    product_type=product_type,
+                )
+            ]
 
     url = node.get("media_url") or node.get("thumbnail_url")
     if not is_http_url(url):
@@ -92,6 +110,9 @@ def parse_media_node(node: dict[str, Any]) -> list[Media]:
             permalink=permalink,
             caption=caption,
             download_name=f"instagram-{parent_id}.{'mp4' if kind == 'video' else 'jpg'}",
+            likes=likes,
+            comments=comments,
+            product_type=product_type,
         )
     ]
 

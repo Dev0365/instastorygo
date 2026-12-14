@@ -25,8 +25,9 @@ REQUIRED_SCOPES = {"instagram_basic", "instagram_manage_insights"}
 BUSINESS_FIELDS = (
     "username,name,biography,website,profile_picture_url,followers_count,"
     "follows_count,media_count,"
-    "media.limit(24){id,caption,media_type,media_url,thumbnail_url,permalink,"
-    "timestamp,children{id,media_type,media_url,thumbnail_url}}"
+    "media.limit(24){id,caption,media_type,media_product_type,media_url,"
+    "thumbnail_url,permalink,timestamp,like_count,comments_count,"
+    "children{id,media_type,media_url,thumbnail_url}}"
 )
 
 

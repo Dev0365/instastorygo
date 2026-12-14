@@ -50,11 +50,17 @@ class GraphProviderTest(unittest.TestCase):
         profile = fetch(default_handler)
         ids = [item.id for item in profile.posts]
         self.assertNotIn("m3", ids)
-        # Carousel children are flattened into individual real media items.
-        self.assertIn("m4a", ids)
-        self.assertIn("m4b", ids)
+        # A carousel remains one post, with children grouped under its parent id.
+        self.assertIn("m4", ids)
+        self.assertNotIn("m4a", ids)
+        album = next(item for item in profile.posts if item.id == "m4")
+        self.assertEqual([item.id for item in album.children], ["m4a", "m4b"])
+        self.assertEqual(album.likes, 99)
+        self.assertEqual(album.comments, 8)
         video = next(item for item in profile.posts if item.id == "m2")
         self.assertEqual(video.kind, "video")
+        self.assertEqual(video.product_type, "REELS")
+        self.assertEqual(video.likes, 15)
 
     def test_request_uses_business_discovery_for_requested_username(self) -> None:
         seen = {}
@@ -63,12 +69,16 @@ class GraphProviderTest(unittest.TestCase):
             seen["target"] = target_from(request)
             seen["auth"] = request.headers.get("authorization")
             seen["query_token"] = request.url.params.get("access_token")
+            seen["fields"] = request.url.params.get("fields", "")
             return default_handler(request)
 
         fetch(handler, "acme")
         self.assertEqual(seen["target"], "acme")
         self.assertEqual(seen["auth"], "Bearer test-token")
         self.assertIsNone(seen["query_token"])
+        self.assertIn("media_product_type", seen["fields"])
+        self.assertIn("like_count,comments_count", seen["fields"])
+        self.assertIn("children{id,media_type,media_url,thumbnail_url}", seen["fields"])
 
     def test_username_mismatch_is_flagged(self) -> None:
         profile = fetch(default_handler, "renamed")

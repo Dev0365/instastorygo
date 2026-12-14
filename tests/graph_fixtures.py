@@ -23,6 +23,8 @@ PROFILE_PAYLOAD: dict[str, Any] = {
                 {
                     "id": "m1",
                     "media_type": "IMAGE",
+                    "like_count": 24,
+                    "comments_count": 3,
                     "media_url": "https://scontent.cdninstagram.com/m1.jpg",
                     "thumbnail_url": "https://scontent.cdninstagram.com/m1t.jpg",
                     "permalink": "https://www.instagram.com/p/m1/",
@@ -32,6 +34,9 @@ PROFILE_PAYLOAD: dict[str, Any] = {
                 {
                     "id": "m2",
                     "media_type": "VIDEO",
+                    "media_product_type": "REELS",
+                    "like_count": 15,
+                    "comments_count": 2,
                     "media_url": "https://scontent.cdninstagram.com/m2.mp4",
                     "thumbnail_url": "https://scontent.cdninstagram.com/m2.jpg",
                     "permalink": "https://www.instagram.com/p/m2/",
@@ -45,6 +50,8 @@ PROFILE_PAYLOAD: dict[str, Any] = {
                     "permalink": "https://www.instagram.com/p/m4/",
                     "timestamp": "2026-12-03T10:00:00+0000",
                     "caption": "Album",
+                    "like_count": 99,
+                    "comments_count": 8,
                     "children": {
                         "data": [
                             {
