@@ -1,0 +1,85 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, avatar, empty %}
+{% block page_kicker %}Creator profile{% endblock %}
+{% block page_title %}@{{ creator.ig_username }}{% endblock %}
+{% block app_content %}
+<a class="back-link" href="/app/creators">{{ icon('arrow-left', 15) }} Back to discovery</a>
+<div class="page-head">
+  <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center">
+    {{ avatar(creator.ig_username, 'lg', 'avatar-ring') }}
+    <div>
+      <span class="page-kicker">{{ creator.category }}{% if creator.location %} · {{ creator.location }}{% endif %}</span>
+      <h1 style="margin-bottom:2px">@{{ creator.ig_username }}</h1>
+      <p>{{ creator.display_name or 'Creator profile' }} · <span class="badge badge-indigo">{{ creator.source_label or 'CREATOR_REPORTED' }}</span></p>
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="https://instagram.com/{{ creator.ig_username }}" target="_blank" rel="nofollow noopener">{{ icon('instagram', 15) }} Instagram</a>
+    {% if brand %}
+    <form method="post" action="/app/creators/{{ creator.id }}/shortlist">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="/app/creators/{{ creator.id }}">
+      <button class="btn btn-primary" type="submit">{{ icon('star', 15) }} {{ 'Remove from shortlist' if shortlisted else 'Save to shortlist' }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat"><div class="stat-top"><span class="stat-label">Followers</span><span class="stat-icon indigo">{{ icon('users', 16) }}</span></div><div class="stat-value">{{ '{:,}'.format(creator.followers or 0) }}</div><div class="stat-sub">Stored profile metric</div></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Engagement rate</span><span class="stat-icon green">{{ icon('trend', 16) }}</span></div><div class="stat-value">{{ creator.engagement_rate or 0 }}%</div><div class="stat-sub">As reported by the source</div></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Snapshots stored</span><span class="stat-icon amber">{{ icon('layers', 16) }}</span></div><div class="stat-value">{{ series|length }}</div><div class="stat-sub">Follower history points</div></div>
+  <div class="stat accent"><div class="stat-top"><span class="stat-label">Data source</span><span class="stat-icon">{{ icon('shield', 16) }}</span></div><div class="stat-value" style="font-size:1.05rem">{{ creator.source_label or 'CREATOR_REPORTED' }}</div><div class="stat-sub">Every metric keeps its label</div></div>
+</div>
+
+<div class="grid-main mt-3">
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Follower history</h2><span class="muted" style="font-size:.76rem">Stored snapshots only</span></div>
+      {% if series|length > 1 %}
+      <div data-chart='{{ {"type": "line", "values": series|map(attribute="followers")|list, "labels": series|map(attribute="captured_at")|map("datetimeformat")|list, "label": "Follower history for " ~ creator.ig_username}|tojson }}'></div>
+      <div class="chart-legend"><span><span class="dot violet"></span>Followers</span><span class="muted">No interpolation between snapshots</span></div>
+      {% else %}
+      {{ empty('Not enough snapshots for a chart', 'Two or more stored snapshots are needed. Connect Instagram or run a sync to collect them.', 'chart') }}
+      {% endif %}
+    </section>
+
+    <section class="panel panel-flush">
+      <div class="panel-head"><h2>Snapshot log</h2></div>
+      {% if series %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Followers</th><th>Source</th></tr></thead>
+          <tbody>{% for s in series %}<tr><td>{{ s.captured_at|datetimeformat }}</td><td class="num">{{ '{:,}'.format(s.followers) }}</td><td><span class="badge badge-indigo">{{ s.source_label }}</span></td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      {% else %}{{ empty('No snapshots yet', 'Snapshots are created when the creator is synced.', 'layers') }}{% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>About</h2></div>
+      <p class="soft" style="font-size:.88rem">{{ creator.bio or 'No bio provided.' }}</p>
+      <dl class="kv">
+        <dt>Category</dt><dd>{{ creator.category }}</dd>
+        <dt>Location</dt><dd>{{ creator.location or '—' }}</dd>
+        <dt>Portfolio</dt><dd>{% if creator.portfolio_url %}<a href="{{ creator.portfolio_url }}" target="_blank" rel="nofollow noopener">Open link</a>{% else %}—{% endif %}</dd>
+        <dt>Instagram</dt><dd><a href="https://instagram.com/{{ creator.ig_username }}" target="_blank" rel="nofollow noopener">@{{ creator.ig_username }}</a></dd>
+      </dl>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>How to read this profile</h2></div>
+      <p class="muted" style="font-size:.82rem">Metrics labelled CREATOR_REPORTED were entered by the creator. API_VERIFIED values came from an authorised sync. The platform never fills missing fields with estimates.</p>
+      <div class="note">Engagement rate is a stored profile metric, not a prediction of campaign performance.</div>
+    </section>
+    {% if brand %}
+    <section class="panel panel-dark">
+      <div class="panel-head"><h2>Next step</h2></div>
+      <p>Shortlisted this creator? Build a campaign brief and invite applications from matching creators.</p>
+      <a class="btn btn-primary btn-sm" href="/app/campaigns/new">{{ icon('megaphone', 15) }} Create campaign</a>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

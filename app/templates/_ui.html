@@ -1,0 +1,98 @@
+{% macro icon(name, size=18, cls='') -%}
+<svg class="{{ cls }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  {%- if name == 'home' -%}<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>
+  {%- elif name == 'grid' -%}<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>
+  {%- elif name == 'instagram' -%}<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>
+  {%- elif name == 'chart' -%}<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>
+  {%- elif name == 'trend' -%}<path d="m3 17 6-6 4 4 7-8"/><path d="M15 7h5v5"/>
+  {%- elif name == 'sparkles' -%}<path d="m12 3 1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7L12 3Z"/><path d="M19 15.5 20 18l2.5 1-2.5 1-1 2.5-1-2.5L15.5 19l2.5-1 1-2.5Z"/>
+  {%- elif name == 'users' -%}<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.7-3.6 3-5.4 6-5.4s5.3 1.8 6 5.4"/><path d="M16 5.5a3 3 0 0 1 0 5.8"/><path d="M18 14.8c2 .5 3.3 2.2 3.7 5.2"/>
+  {%- elif name == 'user' -%}<circle cx="12" cy="8" r="3.4"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/>
+  {%- elif name == 'target' -%}<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>
+  {%- elif name == 'trophy' -%}<path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 5H5v2a3 3 0 0 0 3 3"/><path d="M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 13v4"/><path d="M8.5 21h7"/><path d="M10 17h4l1 4H9l1-4Z"/>
+  {%- elif name == 'wallet' -%}<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M16 15h2"/>
+  {%- elif name == 'bell' -%}<path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.5 20a2 2 0 0 0 3 0"/>
+  {%- elif name == 'settings' -%}<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/>
+  {%- elif name == 'link' -%}<path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/>
+  {%- elif name == 'plus' -%}<path d="M12 5v14"/><path d="M5 12h14"/>
+  {%- elif name == 'arrow-right' -%}<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+  {%- elif name == 'arrow-left' -%}<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>
+  {%- elif name == 'check' -%}<path d="m5 12.5 4.5 4.5L19 7"/>
+  {%- elif name == 'check-circle' -%}<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.5"/>
+  {%- elif name == 'alert' -%}<path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5"/><path d="M12 17.2v.1"/>
+  {%- elif name == 'info' -%}<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8v.1"/>
+  {%- elif name == 'search' -%}<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>
+  {%- elif name == 'menu' -%}<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
+  {%- elif name == 'close' -%}<path d="m6 6 12 12"/><path d="M18 6 6 18"/>
+  {%- elif name == 'logout' -%}<path d="M9 5H5v14h4"/><path d="M14 8l4 4-4 4"/><path d="M8 12h10"/>
+  {%- elif name == 'megaphone' -%}<path d="M3 11v2a2 2 0 0 0 2 2h2l7 4V5L7 9H5a2 2 0 0 0-2 2Z"/><path d="M18 8a5 5 0 0 1 0 8"/>
+  {%- elif name == 'handshake' -%}<path d="m3 12 4-4 5 5"/><path d="m21 12-4-4-3 3"/><path d="m7 8 4 4 3-3 3 3-4 5-3-3-3 3"/>
+  {%- elif name == 'file' -%}<path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/>
+  {%- elif name == 'card' -%}<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M7 15h4"/>
+  {%- elif name == 'shield' -%}<path d="M12 3 4.5 6v6c0 4.4 3.1 8.2 7.5 9 4.4-.8 7.5-4.6 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/>
+  {%- elif name == 'external' -%}<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>
+  {%- elif name == 'download' -%}<path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/>
+  {%- elif name == 'chevron-down' -%}<path d="m6 9 6 6 6-6"/>
+  {%- elif name == 'clock' -%}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+  {%- elif name == 'star' -%}<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/>
+  {%- elif name == 'filter' -%}<path d="M3 5h18"/><path d="M6 12h12"/><path d="M10 19h4"/>
+  {%- elif name == 'refresh' -%}<path d="M20 11a8 8 0 1 0-2 5.3"/><path d="M20 5v6h-6"/>
+  {%- elif name == 'eye' -%}<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>
+  {%- elif name == 'layers' -%}<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>
+  {%- elif name == 'calendar' -%}<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>
+  {%- elif name == 'mail' -%}<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>
+  {%- elif name == 'lock' -%}<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/>
+  {%- elif name == 'play' -%}<path d="M8 5.5v13l11-6.5-11-6.5Z"/>
+  {%- elif name == 'zap' -%}<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>
+  {%- elif name == 'globe' -%}<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 2.6 15.4 0 18"/><path d="M12 3c-2.6 2.6-2.6 15.4 0 18"/>
+  {%- elif name == 'spark' -%}<path d="M12 2v5"/><path d="M12 17v5"/><path d="M2 12h5"/><path d="M17 12h5"/><path d="m5 5 3 3"/><path d="m16 16 3 3"/><path d="m19 5-3 3"/><path d="m8 16-3 3"/>
+  {%- elif name == 'building' -%}<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h2"/><path d="M13 7h2"/><path d="M9 11h2"/><path d="M13 11h2"/><path d="M9 15h2"/><path d="M13 15h2"/><path d="M10 21v-3h4v3"/>
+  {%- elif name == 'image' -%}<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m5 17 4.5-4.5L13 16l2.5-2.5L20 18"/>
+  {%- elif name == 'send' -%}<path d="m3 11 18-8-8 18-2.5-7.5L3 11Z"/>
+  {%- else -%}<circle cx="12" cy="12" r="8"/>
+  {%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro badge(status) -%}
+{%- set value = (status or '')|string|lower -%}
+<span class="badge badge-{{ 'green' if value in ('active','paid','approved','connected','accepted','ok','verified','completed') else 'amber' if value in ('pending','created','draft','paused','submitted','review') else 'rose' if value in ('failed','rejected','cancelled','expired','halted','revoked','mismatch') else 'indigo' }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro avatar(name, size='sm', tone='') -%}
+{%- set clean = (name or '?')|replace('@', '')|replace('.', ' ') -%}
+{%- set parts = clean.split() -%}
+<span class="avatar-{{ size }} {{ tone }}">{{ (parts|map('first')|join('') if parts|length > 1 else clean[:2])|upper }}</span>
+{%- endmacro %}
+
+{% macro empty(title, text='', icon_name='layers', action_href='', action_label='') -%}
+<div class="empty">
+  <span class="empty-icon">{{ icon(icon_name, 24) }}</span>
+  <h3>{{ title }}</h3>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+  {% if action_href %}<a class="btn btn-primary btn-sm" href="{{ action_href }}">{{ action_label or 'Get started' }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro stat(label, value, sub='', icon_name='chart', tone='', accent=false) -%}
+<div class="stat{{ ' accent' if accent else '' }}">
+  <div class="stat-top">
+    <span class="stat-label">{{ label }}</span>
+    <span class="stat-icon {{ tone }}">{{ icon(icon_name, 16) }}</span>
+  </div>
+  <div class="stat-value">{{ value }}</div>
+  {% if sub %}<div class="stat-sub">{{ sub }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro page_head(title, subtitle='', kicker='') -%}
+<div class="page-head">
+  <div>
+    {% if kicker %}<span class="page-kicker">{{ kicker }}</span>{% endif %}
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+  </div>
+  <div class="actions">{{ caller() if caller is defined else '' }}</div>
+</div>
+{%- endmacro %}

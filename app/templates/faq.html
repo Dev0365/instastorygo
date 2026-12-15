@@ -1,0 +1,16 @@
+{% extends "marketing_base.html" %}
+{% block body_class %}marketing page-info{% endblock %}
+{% block page %}
+<main class="info-page" id="main">
+  <div class="container container-narrow">
+    <span class="m-kicker">Resources</span>
+    <h1>{{ page_heading }}</h1>
+    <div class="m-faq faq-page">
+      {% for item in faq_items %}
+      <details class="m-faq details"><summary>{{ item.q }}</summary><p>{{ item.a }}</p></details>
+      {% endfor %}
+    </div>
+    <p style="margin-top:26px"><a class="btn btn-ghost" href="/{{ lang }}/">← Back to InstaStoryGo</a></p>
+  </div>
+</main>
+{% endblock %}

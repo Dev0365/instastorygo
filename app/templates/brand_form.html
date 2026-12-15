@@ -1,0 +1,42 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block page_kicker %}Account{% endblock %}
+{% block page_title %}Brand settings{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div><span class="page-kicker">Brand settings</span><h1>Brand profile</h1><p>Used across campaigns, matches and analytics.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/analytics">{{ icon('chart', 15) }} Analytics</a></div>
+</div>
+{% if error %}<div class="alert alert-error">{{ icon('alert', 16) }}<span>{{ error }}</span></div>{% endif %}
+<form method="post" action="/app/brand/profile" data-validate>
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <div class="grid-main">
+    <section class="panel">
+      <div class="panel-head"><h2>Brand details</h2></div>
+      <div class="form-grid">
+        <label class="field full"><span>Brand name</span><input name="brand_name" value="{{ brand.brand_name if brand else '' }}" required maxlength="80" placeholder="Your brand"></label>
+        <label class="field"><span>Website</span><input name="website" type="url" value="{{ brand.website if brand else '' }}" placeholder="https://…"></label>
+        <label class="field"><span>Category</span><select name="category"><option value="">Choose…</option>{% for c in categories %}<option {% if brand and brand.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+        <label class="field full"><span>About</span><textarea name="about" rows="5" placeholder="What does your brand do? What kind of creator partnerships are you looking for?">{{ brand.about if brand else '' }}</textarea></label>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">{{ icon('check', 15) }} Save profile</button><a class="btn btn-ghost" href="/app/">Cancel</a></div>
+    </section>
+    <aside class="stack">
+      <section class="panel panel-dark">
+        <div class="panel-head"><h2>Where this appears</h2></div>
+        <div class="timeline">
+          <div class="timeline-item"><span class="timeline-dot"></span><div><b>Campaign briefs</b><span>Brand name on every campaign</span></div></div>
+          <div class="timeline-item"><span class="timeline-dot"></span><div><b>Creator matches</b><span>Category informs scoring</span></div></div>
+          <div class="timeline-item"><span class="timeline-dot"></span><div><b>Analytics</b><span>Brand-scoped follower snapshots</span></div></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Next steps</h2></div>
+        <a class="btn btn-ghost btn-block" href="/app/creators" style="margin-bottom:8px">Discover creators</a>
+        <a class="btn btn-ghost btn-block" href="/app/campaigns/new" style="margin-bottom:8px">Create a campaign</a>
+        <a class="btn btn-ghost btn-block" href="/app/competitors">Track competitors</a>
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}

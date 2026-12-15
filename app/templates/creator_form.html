@@ -1,0 +1,46 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge %}
+{% block page_kicker %}Account{% endblock %}
+{% block page_title %}Creator profile{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div><span class="page-kicker">Profile settings</span><h1>Creator profile</h1><p>This profile is what brands see in discovery. Metrics you enter stay labelled CREATOR_REPORTED.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/instagram">{{ icon('instagram', 15) }} Instagram data</a></div>
+</div>
+{% if error %}<div class="alert alert-error">{{ icon('alert', 16) }}<span>{{ error }}</span></div>{% endif %}
+<form method="post" action="/app/creator/profile" data-validate>
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <div class="grid-main">
+    <section class="panel">
+      <div class="panel-head"><h2>Public profile</h2></div>
+      <div class="form-grid">
+        <label class="field"><span>Instagram username</span><input name="ig_username" value="{{ creator.ig_username if creator else '' }}" required placeholder="yourhandle"></label>
+        <label class="field"><span>Display name</span><input name="display_name" value="{{ creator.display_name if creator else '' }}" maxlength="80" placeholder="Your name or brand"></label>
+        <label class="field"><span>Category</span><select name="category">{% for c in categories %}<option {% if creator and creator.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Location</span><input name="location" value="{{ creator.location if creator else '' }}" placeholder="Hyderabad"></label>
+        <label class="field"><span>Followers</span><input name="followers" type="number" min="0" value="{{ creator.followers if creator else 0 }}"></label>
+        <label class="field"><span>Engagement rate (%)</span><input name="engagement_rate" type="number" step="0.01" min="0" value="{{ creator.engagement_rate if creator else 0 }}"></label>
+        <label class="field full"><span>Portfolio link</span><input name="portfolio_url" type="url" value="{{ creator.portfolio_url if creator else '' }}" placeholder="https://…"></label>
+        <label class="field full"><span>Bio</span><textarea name="bio" rows="5" placeholder="What do you create? Who is your audience?">{{ creator.bio if creator else '' }}</textarea></label>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">{{ icon('check', 15) }} Save profile</button><a class="btn btn-ghost" href="/app/">Cancel</a></div>
+    </section>
+    <aside class="stack">
+      <section class="panel panel-dark">
+        <div class="panel-head"><h2>Why this matters</h2></div>
+        <p>Brands filter by category, location, followers and engagement. Complete profiles are easier to shortlist.</p>
+        <div class="timeline mt-2">
+          <div class="timeline-item"><span class="timeline-dot"></span><div><b>Profile basics</b><span>Username, category, location</span></div></div>
+          <div class="timeline-item"><span class="timeline-dot"></span><div><b>Proof of work</b><span>Portfolio link and bio</span></div></div>
+          <div class="timeline-item"><span class="timeline-dot"></span><div><b>Verified metrics</b><span>Connect Instagram to label data API_VERIFIED</span></div></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Data labels</h2></div>
+        <div class="row"><span class="badge badge-indigo">CREATOR_REPORTED</span><span class="badge badge-green">API_VERIFIED</span></div>
+        <p class="muted mt-2" style="font-size:.78rem">Values entered here are CREATOR_REPORTED until an authorised sync replaces them. The platform never hides the distinction.</p>
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}

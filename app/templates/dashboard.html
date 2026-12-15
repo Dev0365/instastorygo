@@ -1,0 +1,255 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, avatar, empty, stat %}
+{% block page_kicker %}{{ user.role|capitalize }} workspace{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block app_content %}
+{% if user.role == 'creator' %}
+{% set paid = payments|selectattr('status', 'in', ['PAID', 'ADVANCE_PAID', 'PARTIALLY_PAID'])|sum(attribute='amount_cents') %}
+{% set pending_apps = applications|selectattr('status', 'equalto', 'PENDING')|list|length %}
+{% set active_collabs = collaborations|selectattr('status', 'in', ['ACTIVE', 'IN_PROGRESS', 'AGREED'])|list|length %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Creator workspace</span>
+    <h1 class="hero-greeting">Welcome back, {{ user.name.split(' ')[0] }}</h1>
+    <p>Here is what is happening with @{{ creator.ig_username }} and your pipeline.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/app/instagram">{{ icon('instagram', 15) }} Instagram data</a>
+    <a class="btn btn-primary" href="/app/opportunities">{{ icon('megaphone', 15) }} Find campaigns</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  {{ stat('Followers', '{:,}'.format(creator.followers or 0), 'Reported or verified · ' ~ (creator.source_label or 'profile'), 'users', 'indigo') }}
+  {{ stat('Engagement rate', (creator.engagement_rate or 0)|string ~ '%', 'Stored profile metric', 'trend', 'green') }}
+  {{ stat('Paid earnings', '₹' ~ '{:,.0f}'.format(paid / 100), payments|length ~ ' payment record(s)', 'wallet', 'amber') }}
+  {{ stat('Active collaborations', active_collabs, collaborations|length ~ ' total collaboration(s)', 'handshake', '', true) }}
+</div>
+
+<div class="grid-main mt-3">
+  <div class="stack">
+    <section class="panel panel-flush">
+      <div class="panel-head">
+        <div><h2>Your applications</h2><p>{{ pending_apps }} awaiting a brand decision</p></div>
+        <a class="panel-link" href="/app/opportunities">Browse opportunities</a>
+      </div>
+      {% if applications %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Campaign</th><th>Brand</th><th>Budget</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for a in applications[:6] %}
+          <tr>
+            <td><a href="/app/campaigns/{{ a.campaign_id }}"><b>{{ a.title }}</b></a></td>
+            <td class="muted">{{ a.brand_name }}</td>
+            <td class="num">₹{{ '{:,.0f}'.format(a.budget_cents / 100) }}</td>
+            <td>{{ badge(a.status) }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ empty('No applications yet', 'Browse open campaigns and apply with a short note about why you fit.', 'megaphone', '/app/opportunities', 'Find campaigns') }}
+      {% endif %}
+    </section>
+
+    <section class="panel panel-flush">
+      <div class="panel-head">
+        <div><h2>Collaborations</h2><p>Agreed work and payment state</p></div>
+        <a class="panel-link" href="/app/collaborations">View all</a>
+      </div>
+      {% if collaborations %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Campaign</th><th>Brand</th><th>Agreed</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for c in collaborations[:6] %}
+          <tr>
+            <td><a href="/app/collaborations/{{ c.id }}"><b>{{ c.title }}</b></a></td>
+            <td class="muted">{{ c.brand_name }}</td>
+            <td class="num">₹{{ '{:,.0f}'.format(c.agreed_cents / 100) }}</td>
+            <td>{{ badge(c.status) }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ empty('No collaborations yet', 'Once a brand accepts your application, the collaboration appears here.', 'handshake') }}
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Profile strength</h2><a class="panel-link" href="/app/creator/profile">Edit</a></div>
+      <div class="plan-usage">
+        <div class="ring" style="--p: {{ 100 if creator.bio and creator.portfolio_url else 72 if creator.bio or creator.portfolio_url else 46 }}; position: relative">
+          <span>{{ 100 if creator.bio and creator.portfolio_url else 72 if creator.bio or creator.portfolio_url else 46 }}%</span>
+        </div>
+        <div>
+          <b style="display:block;font-size:.88rem">{{ creator.display_name or creator.ig_username }}</b>
+          <span class="muted" style="font-size:.76rem">{{ creator.category }}{% if creator.location %} · {{ creator.location }}{% endif %}</span>
+          <div class="chip-row mt-1">
+            <span class="chip">{{ badge(creator.source_label or 'CREATOR_REPORTED') }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="note mt-2">Metrics you enter are labelled CREATOR_REPORTED until a sync verifies them through an authorised API.</div>
+    </section>
+
+    <section class="panel panel-dark">
+      <div class="panel-head"><h2>Creator AI</h2><span class="badge badge-cyan">Evidence-first</span></div>
+      <p>Ask about reach, content formats, audience or which campaigns to prioritise. The answer shows whether the model or the rules engine produced it.</p>
+      <div class="prompt-grid mt-2">
+        <a class="prompt-btn" href="/app/ai?q=How%20is%20my%20growth%20this%20month%3F" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.8)">How is my growth this month?</a>
+        <a class="prompt-btn" href="/app/ai?q=Which%20content%20format%20performs%20best%3F" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.8)">Which format performs best?</a>
+      </div>
+      <a class="btn btn-primary btn-sm mt-2" href="/app/ai">{{ icon('sparkles', 15) }} Open Creator AI</a>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Next steps</h2></div>
+      <div class="timeline">
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Connect Instagram</b><span>Import authorised insights</span><p><a href="/app/instagram">Manage connection →</a></p></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Review growth data</b><span>Follower and reach snapshots</span><p><a href="/app/growth">Open growth intelligence →</a></p></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Apply to a campaign</b><span>Open opportunities from brands</span><p><a href="/app/opportunities">See opportunities →</a></p></div></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+{% elif user.role == 'brand' %}
+{% set committed = campaigns|sum(attribute='budget_cents') %}
+{% set paid = payments|selectattr('status', 'in', ['PAID', 'ADVANCE_PAID', 'PARTIALLY_PAID'])|sum(attribute='amount_cents') %}
+{% set live_campaigns = campaigns|selectattr('status', 'in', ['OPEN', 'ACTIVE'])|list|length %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Brand workspace</span>
+    <h1 class="hero-greeting">Welcome back, {{ user.name.split(' ')[0] }}</h1>
+    <p>{{ brand.brand_name }} · discovery, campaigns and ROI at a glance.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/app/creators">{{ icon('users', 15) }} Find creators</a>
+    <a class="btn btn-primary" href="/app/campaigns/new">{{ icon('plus', 15) }} New campaign</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  {{ stat('Live campaigns', live_campaigns, campaigns|length ~ ' campaign(s) total', 'megaphone', 'indigo') }}
+  {{ stat('Committed budget', '₹' ~ '{:,.0f}'.format(committed / 100), 'Across all campaigns', 'wallet', 'amber') }}
+  {{ stat('Paid to creators', '₹' ~ '{:,.0f}'.format(paid / 100), payments|length ~ ' payment record(s)', 'card', 'green') }}
+  {{ stat('Shortlisted creators', shortlist|length, 'Saved for review', 'star', '', true) }}
+</div>
+
+<div class="grid-main mt-3">
+  <div class="stack">
+    <section class="panel panel-flush">
+      <div class="panel-head">
+        <div><h2>Campaigns</h2><p>Budget, status and delivery window</p></div>
+        <a class="panel-link" href="/app/campaigns">Manage campaigns</a>
+      </div>
+      {% if campaigns %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Campaign</th><th>Category</th><th>Budget</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for c in campaigns[:6] %}
+          <tr>
+            <td><a href="/app/campaigns/{{ c.id }}"><b>{{ c.title }}</b></a><span class="muted" style="display:block;font-size:.72rem;margin-top:2px">{{ c.starts_at }} → {{ c.ends_at }}</span></td>
+            <td class="muted">{{ c.category }}</td>
+            <td class="num">₹{{ '{:,.0f}'.format(c.budget_cents / 100) }}</td>
+            <td>{{ badge(c.status) }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ empty('No campaigns yet', 'Publish your first brief and start collecting creator applications.', 'megaphone', '/app/campaigns/new', 'Create a campaign') }}
+      {% endif %}
+    </section>
+
+    <section class="panel panel-flush">
+      <div class="panel-head">
+        <div><h2>Collaborations</h2><p>Deliverables and payment progress</p></div>
+        <a class="panel-link" href="/app/collaborations">View all</a>
+      </div>
+      {% if collaborations %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Creator</th><th>Campaign</th><th>Agreed</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for c in collaborations[:6] %}
+          <tr>
+            <td><div class="cell-main">{{ avatar(c.ig_username, 'sm') }}<div><b>@{{ c.ig_username }}</b><span>Creator</span></div></div></td>
+            <td><a href="/app/collaborations/{{ c.id }}">{{ c.title }}</a></td>
+            <td class="num">₹{{ '{:,.0f}'.format(c.agreed_cents / 100) }}</td>
+            <td>{{ badge(c.status) }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ empty('No collaborations yet', 'Accept an application to open a collaboration record.', 'handshake') }}
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Shortlist</h2><a class="panel-link" href="/app/creators">Discover</a></div>
+      {% if shortlist %}
+      <div class="list">
+        {% for c in shortlist[:5] %}
+        <div class="list-item">
+          {{ avatar(c.ig_username, 'sm') }}
+          <div class="grow"><b>@{{ c.ig_username }}</b><span>{{ c.category }} · {{ '{:,}'.format(c.followers) }} followers</span></div>
+          <a class="btn btn-ghost btn-sm" href="/app/creators/{{ c.id }}">Open</a>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted" style="font-size:.82rem">No saved creators yet. Save profiles from discovery to compare them here.</p>
+      <a class="btn btn-ghost btn-sm mt-1" href="/app/creators">Browse creators</a>
+      {% endif %}
+    </section>
+
+    <section class="panel panel-dark">
+      <div class="panel-head"><h2>Brand AI</h2><span class="badge badge-cyan">Explainable</span></div>
+      <p>Plan campaigns, compare creators and review competitor public data. Every answer cites its evidence or states the gap.</p>
+      <div class="prompt-grid mt-2">
+        <a class="prompt-btn" href="/app/ai?q=Which%20creators%20fit%20my%20next%20campaign%3F" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.8)">Which creators fit?</a>
+        <a class="prompt-btn" href="/app/ai?q=How%20did%20my%20campaigns%20perform%3F" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.8)">How did campaigns perform?</a>
+      </div>
+      <a class="btn btn-primary btn-sm mt-2" href="/app/ai">{{ icon('sparkles', 15) }} Open Brand AI</a>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Signals to watch</h2></div>
+      <div class="timeline">
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Match quality</b><span>Explainable creator scores</span><p><a href="/app/matches">Review matches →</a></p></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Competitor movement</b><span>Public Business Discovery data</span><p><a href="/app/competitors">Open competitors →</a></p></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Follower attribution</b><span>Campaign-linked brand growth</span><p><a href="/app/analytics">Open ROI analytics →</a></p></div></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+{% else %}
+<div class="page-head">
+  <div><span class="page-kicker">Admin console</span><h1>Platform overview</h1><p>Operations, billing and audit tools.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="/admin">Open admin</a></div>
+</div>
+<div class="panel">
+  <div class="empty">
+    <span class="empty-icon">{{ icon('shield', 24) }}</span>
+    <h3>Administrator account</h3>
+    <p>Use the admin console for users, counts, the audit log, the job queue and refunds.</p>
+    <a class="btn btn-primary btn-sm" href="/admin">Go to admin console</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

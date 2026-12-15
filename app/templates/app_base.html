@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar %}
+{% block body_class %}app-body{% endblock %}
+{% block content %}
+{% set path = request.url.path %}
+{% set role = current_user.role if current_user else 'guest' %}
+{% set name = current_user.name if current_user else 'Guest' %}
+<div class="app-shell">
+  <aside class="sidebar" id="app-sidebar" aria-label="Workspace navigation">
+    <a class="side-brand" href="/app/" aria-label="InstaStoryGo workspace">
+      <span class="m-logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="6"/><circle cx="12" cy="12" r="4.4" stroke-dasharray="20 8"/><path d="M10.6 9.6 14.8 12l-4.2 2.4V9.6Z" fill="#fff" stroke="none"/>
+        </svg>
+      </span>
+      <span><b>InstaStoryGo</b><small>Creator intelligence</small></span>
+    </a>
+
+    <div class="side-workspace">
+      <span class="ws-icon">{{ icon('building' if role == 'brand' else 'user', 16) }}</span>
+      <span><b>{{ name }}</b><span>{{ 'Brand workspace' if role == 'brand' else 'Creator workspace' if role == 'creator' else 'Admin console' }}</span></span>
+    </div>
+
+    <nav class="side-nav">
+      {% if role == 'creator' %}
+      <div class="side-group">
+        <span class="side-group-label">Workspace</span>
+        <a class="side-link {{ 'is-active' if path == '/app/' }}" href="/app/">{{ icon('home') }} Overview</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/opportunities') }}" href="/app/opportunities">{{ icon('megaphone') }} Opportunities</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/collaborations') }}" href="/app/collaborations">{{ icon('handshake') }} Collaborations</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/payments') }}" href="/app/payments">{{ icon('wallet') }} Earnings</a>
+      </div>
+      <div class="side-group">
+        <span class="side-group-label">Intelligence</span>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/growth') }}" href="/app/growth">{{ icon('trend') }} Growth &amp; insights</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/instagram') }}" href="/app/instagram">{{ icon('instagram') }} Instagram data</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/ai') }}" href="/app/ai">{{ icon('sparkles') }} Creator AI</a>
+      </div>
+      <div class="side-group">
+        <span class="side-group-label">Account</span>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/subscription') }}" href="/app/subscription">{{ icon('card') }} Plan &amp; billing</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/notifications') }}" href="/app/notifications">{{ icon('bell') }} Notifications{% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/creator/profile') }}" href="/app/creator/profile">{{ icon('settings') }} Profile settings</a>
+      </div>
+      {% elif role == 'brand' %}
+      <div class="side-group">
+        <span class="side-group-label">Workspace</span>
+        <a class="side-link {{ 'is-active' if path == '/app/' }}" href="/app/">{{ icon('home') }} Overview</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/campaigns') }}" href="/app/campaigns">{{ icon('megaphone') }} Campaigns</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/collaborations') }}" href="/app/collaborations">{{ icon('handshake') }} Collaborations</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/payments') }}" href="/app/payments">{{ icon('wallet') }} Payments</a>
+      </div>
+      <div class="side-group">
+        <span class="side-group-label">Discovery</span>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/creators') }}" href="/app/creators">{{ icon('users') }} Creator discovery</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/matches') }}" href="/app/matches">{{ icon('target') }} AI matches</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/competitors') }}" href="/app/competitors">{{ icon('eye') }} Competitors</a>
+      </div>
+      <div class="side-group">
+        <span class="side-group-label">Intelligence</span>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/ai') }}" href="/app/ai">{{ icon('sparkles') }} Brand AI</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/growth') }}" href="/app/growth">{{ icon('trend') }} Audience &amp; reach</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/analytics') }}" href="/app/analytics">{{ icon('chart') }} ROI analytics</a>
+      </div>
+      <div class="side-group">
+        <span class="side-group-label">Account</span>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/subscription') }}" href="/app/subscription">{{ icon('card') }} Plan &amp; billing</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/notifications') }}" href="/app/notifications">{{ icon('bell') }} Notifications{% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/app/brand/profile') }}" href="/app/brand/profile">{{ icon('settings') }} Brand settings</a>
+      </div>
+      {% else %}
+      <div class="side-group">
+        <span class="side-group-label">Admin</span>
+        <a class="side-link {{ 'is-active' if path == '/admin' }}" href="/admin">{{ icon('grid') }} Overview</a>
+        <a class="side-link {{ 'is-active' if path.startswith('/admin/jobs') }}" href="/admin/jobs">{{ icon('layers') }} Operations</a>
+        <a class="side-link" href="/">{{ icon('globe') }} Public site</a>
+      </div>
+      {% endif %}
+    </nav>
+
+    <div class="side-foot">
+      <div class="side-note">
+        <b>{{ 'LLM + rules' if role != 'admin' else 'System status' }}</b>
+        {% if role == 'admin' %}Jobs, refunds and orders in one place.
+        {% else %}AI answers show whether they came from the model or the rules engine.{% endif %}
+      </div>
+      <div class="side-user">
+        {{ avatar(name, 'sm') }}
+        <span><b>{{ name }}</b><span>{{ current_user.email if current_user else '' }}</span></span>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <button class="logout" type="submit" aria-label="Log out" title="Log out">{{ icon('logout', 16) }}</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button class="topbar-menu" type="button" id="sidebar-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="app-sidebar">
+        {{ icon('menu', 19) }}
+      </button>
+      <div class="topbar-crumb">
+        <small>{% block page_kicker %}Workspace{% endblock %}</small>
+        <b>{% block page_title %}Overview{% endblock %}</b>
+      </div>
+      <div class="topbar-actions">
+        {% if role == 'brand' %}
+        <form class="topbar-search" method="get" action="/app/creators" role="search">
+          {{ icon('search', 16) }}
+          <input name="q" type="search" placeholder="Search creators…" aria-label="Search creators">
+        </form>
+        <a class="btn btn-primary btn-sm" href="/app/campaigns/new">{{ icon('plus', 15) }}<span>New campaign</span></a>
+        {% elif role == 'creator' %}
+        <a class="btn btn-primary btn-sm" href="/app/opportunities">{{ icon('search', 15) }}<span>Find work</span></a>
+        {% endif %}
+        <a class="icon-btn" href="/app/notifications" aria-label="Notifications">
+          {{ icon('bell', 18) }}
+          {% if unread_count %}<span class="dot-badge">{{ unread_count if unread_count < 10 else '9+' }}</span>{% endif %}
+        </a>
+        <div class="dropdown" data-dropdown>
+          <button class="topbar-user" type="button" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false">
+            {{ avatar(name, 'sm') }}
+            <b>{{ name }}</b>
+            {{ icon('chevron-down', 14) }}
+          </button>
+          <div class="dropdown-menu" role="menu">
+            {% if role == 'creator' %}
+            <a href="/app/creator/profile">{{ icon('user', 15) }} Profile settings</a>
+            {% elif role == 'brand' %}
+            <a href="/app/brand/profile">{{ icon('building', 15) }} Brand settings</a>
+            {% else %}
+            <a href="/admin">{{ icon('grid', 15) }} Admin</a>
+            {% endif %}
+            <a href="/app/subscription">{{ icon('card', 15) }} Plan &amp; billing</a>
+            <a href="/app/notifications">{{ icon('bell', 15) }} Notifications</a>
+            <hr>
+            <form method="post" action="/logout">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <button type="submit">{{ icon('logout', 15) }} Log out</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-content {% block content_class %}{% endblock %}" id="main">
+      {% block app_content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div class="toast" id="app-toast" role="status" aria-live="polite"></div>
+{% endblock %}

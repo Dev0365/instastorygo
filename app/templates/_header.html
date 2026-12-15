@@ -1,0 +1,47 @@
+<header class="m-header" id="m-header">
+  <div class="container">
+    <nav class="m-nav" aria-label="Primary">
+      <a class="m-logo" href="/{{ lang }}/" aria-label="InstaStoryGo home">
+        <span class="m-logo-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="6"/><circle cx="12" cy="12" r="4.4" stroke-dasharray="20 8"/><path d="M10.6 9.6 14.8 12l-4.2 2.4V9.6Z" fill="#fff" stroke="none"/>
+          </svg>
+        </span>
+        <span>InstaStoryGo<small>Creator intelligence</small></span>
+      </a>
+      <div class="m-links">
+        <a href="/{{ lang }}/#product">Product</a>
+        <a href="/{{ lang }}/#workspaces">Workspaces</a>
+        <a href="/{{ lang }}/#ai">AI</a>
+        <a href="/{{ lang }}/#pricing">Pricing</a>
+        <a href="/{{ lang }}/#tools">Free tools</a>
+        <a href="/{{ lang }}/faq/">Resources</a>
+      </div>
+      <div class="m-actions">
+        {% if viewer %}
+        <a class="btn btn-primary btn-sm" href="/app/">Open workspace</a>
+        {% else %}
+        <a class="btn btn-ghost-dark btn-sm" href="/login">Log in</a>
+        <a class="btn btn-primary btn-sm" href="/signup">Start free</a>
+        {% endif %}
+      </div>
+      <button class="m-menu-btn" type="button" id="m-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="m-mobile">
+        {{ icon('menu', 20) }}
+      </button>
+    </nav>
+    <div class="m-mobile" id="m-mobile">
+      <a href="/{{ lang }}/#product">Product</a>
+      <a href="/{{ lang }}/#workspaces">Workspaces</a>
+      <a href="/{{ lang }}/#ai">AI assistant</a>
+      <a href="/{{ lang }}/#pricing">Pricing</a>
+      <a href="/{{ lang }}/#tools">Free tools</a>
+      <a href="/{{ lang }}/faq/">Resources</a>
+      {% if viewer %}
+      <a class="btn btn-primary" href="/app/">Open workspace</a>
+      {% else %}
+      <a class="btn btn-ghost-dark" href="/login">Log in</a>
+      <a class="btn btn-primary" href="/signup">Start free</a>
+      {% endif %}
+    </div>
+  </div>
+</header>

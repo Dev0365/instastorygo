@@ -1,0 +1,318 @@
+from __future__ import annotations
+
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app import webapp
+from app.ai import BRAND_SYSTEM, CREATOR_SYSTEM, Tools, ask, system_prompt
+from app.competitors import CompetitorStore, fetch_public
+from app.evidence import EvidenceStore
+from app.insights import audience_report, content_report, recommendations
+from app.market import MarketStore
+
+
+class FakeResponse:
+    def __init__(self, payload, status=200):
+        self._payload = payload
+        self.status_code = status
+
+    def json(self):
+        return self._payload
+
+
+class FakeClient:
+    def __init__(self, payload, status=200):
+        self.payload = payload
+        self.status = status
+        self.calls = []
+
+    def get(self, url, params=None):
+        self.calls.append((url, params))
+        return FakeResponse(self.payload, self.status)
+
+
+class InsightTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.evidence = EvidenceStore(Path(self._tmp.name) / "e.db")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_missing_audience_is_explained_not_invented(self):
+        report = audience_report(self.evidence, "creator", 1)
+        self.assertFalse(report["available"])
+        self.assertIn("did not return", report["note"])
+
+    def test_audience_shares(self):
+        self.evidence.record("creator", 1, "audience_cities:Mumbai", 60, "API_VERIFIED")
+        self.evidence.record("creator", 1, "audience_cities:Pune", 40, "API_VERIFIED")
+        report = audience_report(self.evidence, "creator", 1)
+        self.assertTrue(report["available"])
+        top = report["groups"]["cities"]["top"][0]
+        self.assertEqual(top["bucket"], "Mumbai")
+        self.assertEqual(top["share"], 60.0)
+
+    def test_content_report_and_recommendations(self):
+        for i, (kind, likes) in enumerate((("REELS", 20), ("REELS", 10), ("IMAGE", 2)), 1):
+            self.evidence.record_media("creator", 1, {
+                "id": f"m{i}", "media_type": kind, "like_count": likes, "comments_count": 1,
+                "timestamp": f"2026-01-0{i}T00:00:00+0000"})
+        report = content_report(self.evidence, "creator", 1)
+        self.assertEqual(report["by_type"]["REELS"]["avg_engagement"], 16.0)
+        self.assertEqual(report["best"][0]["media_id"], "m1")
+        advice = recommendations(self.evidence, "creator", 1)
+        self.assertTrue(advice[0]["evidence"])
+
+    def test_agents_have_separate_instructions(self):
+        self.assertNotEqual(CREATOR_SYSTEM, BRAND_SYSTEM)
+        self.assertEqual(system_prompt("creator"), CREATOR_SYSTEM)
+        self.assertEqual(system_prompt("brand"), BRAND_SYSTEM)
+        self.assertIn("creator", CREATOR_SYSTEM.lower())
+        self.assertIn("brand", BRAND_SYSTEM.lower())
+
+
+class RouteClient:
+    """Matches by substring in order of specificity, like the Meta graph paths."""
+
+    def __init__(self, routes):
+        self.routes = routes
+        self.calls = []
+
+    def get(self, url, params=None):
+        self.calls.append((url, params or {}))
+        for fragment, payload in self.routes:
+            if fragment in url:
+                return FakeResponse(payload)
+        return FakeResponse({"error": {"message": "no route"}}, 404)
+
+
+class MediaInsightTests(unittest.TestCase):
+    def test_per_post_reach_is_stored(self):
+        from app.instagram import sync_account
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        evidence = EvidenceStore(Path(tmp.name) / "e.db")
+        client = RouteClient([
+            ("/me/media", {"data": [
+                {"id": "m1", "media_type": "REELS", "like_count": 10, "comments_count": 2,
+                 "timestamp": "2026-01-01T00:00:00+0000"},
+                {"id": "m2", "media_type": "IMAGE", "like_count": 4, "comments_count": 1,
+                 "timestamp": "2026-01-02T00:00:00+0000"}]}),
+            ("/m1/insights", {"data": [{"name": "reach", "values": [{"value": 900}]},
+                                       {"name": "impressions", "values": [{"value": 1500}]}]}),
+            ("/m2/insights", {"data": [{"name": "reach", "values": [{"value": 300}]}]}),
+            ("/me/insights", {"data": []}),
+            ("/me", {"user_id": "178", "username": "reachuser", "account_type": "MEDIA_CREATOR",
+                     "followers_count": 5000, "follows_count": 100, "media_count": 2}),
+        ])
+        result = sync_account(client, "token", evidence, "creator", 77)
+        self.assertEqual(result["per_post_metrics"], 3)
+        self.assertEqual(evidence.media_metric("creator", 77, "m1"), 900.0)
+        self.assertEqual(evidence.media_metric("creator", 77, "m2", "impressions"), None)
+        report = content_report(evidence, "creator", 77)
+        self.assertTrue(report["reach_available"])
+        self.assertEqual(report["best"][0]["reach"], 900.0)
+
+    def test_missing_per_post_insights_are_explained(self):
+        from app.instagram import sync_account
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        evidence = EvidenceStore(Path(tmp.name) / "e.db")
+        client = RouteClient([
+            ("/me/media", {"data": [{"id": "m9", "media_type": "IMAGE", "like_count": 1,
+                                     "comments_count": 0, "timestamp": "2026-01-01T00:00:00+0000"}]}),
+            ("/m9/insights", {"error": {"message": "unsupported"}}),
+            ("/me/insights", {"data": []}),
+            ("/me", {"user_id": "179", "username": "noreach", "followers_count": 10,
+                     "media_count": 1}),
+        ])
+        sync_account(client, "token", evidence, "creator", 78)
+        report = content_report(evidence, "creator", 78)
+        self.assertFalse(report["reach_available"])
+        self.assertIn("not returned", report["note"])
+
+
+class CompetitorTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.store = CompetitorStore(Path(self._tmp.name) / "c.db")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_accounts_are_tenant_scoped(self):
+        self.store.add(1, "@rival")
+        self.assertFalse(self.store.add(1, "rival"))
+        self.assertEqual(len(self.store.list(1)), 1)
+        self.assertEqual(self.store.list(2), [])
+
+    def test_snapshot_and_compare(self):
+        self.store.add(1, "rival")
+        account = self.store.list(1)[0]
+        self.store.record(account["id"], {"followers_count": 1000, "media_count": 4,
+                                          "media": {"data": [{"like_count": 10, "comments_count": 2},
+                                                             {"like_count": 20, "comments_count": 4}]}},
+                          captured_on=1000)
+        self.store.record(account["id"], {"followers_count": 1300, "media_count": 5}, captured_on=2000)
+        entry = self.store.compare(1)[0]
+        self.assertEqual(entry["latest"]["followers"], 1300)
+        self.assertEqual(entry["follower_delta"], 300)
+        self.assertEqual(entry["latest"]["source_label"], "RESEARCHER_VERIFIED")
+
+    def test_fetch_public_uses_business_discovery(self):
+        client = FakeClient({"business_discovery": {"followers_count": 500, "media_count": 2}})
+        data = fetch_public(client, "token", "17841400000", "rival")
+        self.assertEqual(data["followers_count"], 500)
+        self.assertIn("business_discovery.username(rival)", client.calls[0][1]["fields"])
+
+    def test_fetch_public_reports_api_errors(self):
+        client = FakeClient({"error": {"message": "not allowed"}}, status=403)
+        with self.assertRaises(RuntimeError):
+            fetch_public(client, "token", "1", "rival")
+
+
+class CompetitorHttpTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        webapp.init(Path(cls._tmp.name))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def _signup(self, email, role):
+        client = TestClient(webapp._web().app)
+        page = client.get(f"/signup?role={role}").text
+        token = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
+        client.post("/signup", data={"name": email, "email": email, "password": "password123",
+                                     "role": role, "csrf": token}, follow_redirects=False)
+        return client
+
+    def test_brand_can_manage_competitors(self):
+        client = self._signup("brand-comp@example.com", "brand")
+        csrf = re.search(r'name="csrf" value="([^"]+)"',
+                         client.get("/app/brand/profile").text).group(1)
+        client.post("/app/brand/profile", data={"brand_name": "Acme", "category": "Beauty",
+                                                "csrf": csrf}, follow_redirects=False)
+        page = client.get("/app/competitors")
+        self.assertEqual(page.status_code, 200)
+        csrf = re.search(r'name="csrf" value="([^"]+)"', page.text).group(1)
+        client.post("/app/competitors/add", data={"username": "rivalbrand", "csrf": csrf},
+                    follow_redirects=False)
+        self.assertIn("rivalbrand", client.get("/app/competitors").text)
+
+    def test_creator_cannot_open_competitors(self):
+        client = self._signup("creator-comp@example.com", "creator")
+        self.assertEqual(client.get("/app/competitors", follow_redirects=False).status_code, 303)
+
+
+class RouteStub:
+    """Ordered substring router so one test can mix successes and failures."""
+
+    def __init__(self, routes):
+        self.routes = routes
+        self.calls = []
+
+    def get(self, url, params=None):
+        self.calls.append((url, params or {}))
+        haystack = url + " " + " ".join(f"{k}={v}" for k, v in (params or {}).items())
+        for fragment, payload, status in self.routes:
+            if fragment in haystack:
+                return FakeResponse(payload, status)
+        return FakeResponse({"error": {"message": "not found", "code": 803}}, 404)
+
+
+class MetaErrorTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+        from cryptography.fernet import Fernet
+        import os
+        self._key = os.environ.get("TOKEN_ENCRYPTION_KEY")
+        os.environ["TOKEN_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
+        webapp.init(self.dir)
+
+    def tearDown(self):
+        import os
+        if self._key is None:
+            os.environ.pop("TOKEN_ENCRYPTION_KEY", None)
+        else:
+            os.environ["TOKEN_ENCRYPTION_KEY"] = self._key
+
+    def test_auth_error_is_classified_and_revokes_account(self):
+        from app.instagram import InstagramError
+        account = webapp.social.connect("creator", 900, "1789", "authfail", "MEDIA_CREATOR",
+                                        "token-value")
+        stub = RouteStub([("/me", {"error": {"message": "Invalid token", "code": 190}}, 401)])
+        with self.assertRaises(InstagramError) as caught:
+            webapp.sync_one(account, client=stub)
+        self.assertTrue(caught.exception.auth_failed)
+        self.assertIn("Reconnect", str(caught.exception.reconnect_hint))
+        refreshed = webapp.social.account("creator", 900)
+        self.assertEqual(refreshed["status"], "REVOKED")
+        self.assertEqual(refreshed["last_sync_status"], "FAILED")
+        self.assertIn("Reconnect", refreshed["last_sync_error"])
+
+    def test_rate_limit_is_not_swallowed(self):
+        from app.instagram import InstagramError
+        account = webapp.social.connect("creator", 901, "1790", "ratelimit", "MEDIA_CREATOR",
+                                        "token-value")
+        stub = RouteStub([
+            ("/me/media", {"data": [{"id": "m1", "media_type": "IMAGE", "like_count": 1,
+                                     "comments_count": 0,
+                                     "timestamp": "2026-01-01T00:00:00+0000"}]}, 200),
+            ("/m1/insights", {"error": {"message": "too many", "code": 4}}, 429),
+            ("/me", {"user_id": "1790", "username": "ratelimit", "followers_count": 10,
+                     "media_count": 1}, 200),
+        ])
+        with self.assertRaises(InstagramError) as caught:
+            webapp.sync_one(account, client=stub)
+        self.assertTrue(caught.exception.rate_limited)
+        refreshed = webapp.social.account("creator", 901)
+        self.assertEqual(refreshed["last_sync_status"], "FAILED")
+        self.assertEqual(refreshed["status"], "CONNECTED")
+
+    def test_competitor_partial_failure_is_reported_per_account(self):
+        brand_owner = webapp.accounts.create_user("meta-brand@example.com", "password123",
+                                                  "brand", "Meta Brand")
+        brand = webapp.market.upsert_brand(brand_owner["id"], brand_name="Meta",
+                                           category="Tech")
+        webapp.social.connect("brand", brand["id"], "500", "metabrand", "BUSINESS", "token")
+        webapp.competitors.add(brand["id"], "rivalok")
+        webapp.competitors.add(brand["id"], "rivalbad")
+        stub = RouteStub([
+            ("rivalok", {"business_discovery": {"username": "rivalok", "followers_count": 1200,
+                                                "media_count": 3,
+                                                "media": {"data": []}}}, 200),
+            ("rivalbad", {"error": {"message": "user not found", "code": 803}}, 400),
+        ])
+        result = webapp.refresh_competitors(brand["id"], client=stub)
+        self.assertEqual(result["updated"], 1)
+        self.assertTrue(any("rivalbad" in error for error in result["errors"]))
+        entries = {e["account"]["ig_username"]: e["account"]
+                   for e in webapp.competitors.compare(brand["id"])}
+        self.assertEqual(entries["rivalok"]["last_error"], "")
+        self.assertIn("rivalbad", entries["rivalbad"]["last_error"])
+        self.assertIsNotNone(entries["rivalbad"]["last_attempt_at"])
+
+    def test_competitor_auth_failure_stops_and_marks_sync(self):
+        brand_owner = webapp.accounts.create_user("meta-brand2@example.com", "password123",
+                                                  "brand", "Meta Brand 2")
+        brand = webapp.market.upsert_brand(brand_owner["id"], brand_name="Meta2",
+                                           category="Tech")
+        account = webapp.social.connect("brand", brand["id"], "501", "metabrand2",
+                                        "BUSINESS", "token")
+        webapp.competitors.add(brand["id"], "rivalthird")
+        stub = RouteStub([("rivalthird", {"error": {"message": "expired", "code": 190}}, 401)])
+        result = webapp.refresh_competitors(brand["id"], client=stub)
+        self.assertEqual(result["updated"], 0)
+        self.assertIn("Reconnect", result["errors"][0])
+        self.assertEqual(webapp.social.account("brand", brand["id"])["last_sync_status"],
+                         "FAILED")

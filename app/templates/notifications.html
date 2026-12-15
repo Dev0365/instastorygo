@@ -1,0 +1,49 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, empty %}
+{% block page_kicker %}Account{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Notifications</span>
+    <h1>Notifications</h1>
+    <p>{{ unread }} unread · renewal reminders, payment receipts and account events.</p>
+  </div>
+  <div class="actions">
+    <form method="post" action="/app/notifications/read-all">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <button class="btn btn-ghost" type="submit" {% if not unread %}disabled{% endif %}>{{ icon('check', 15) }} Mark all read</button>
+    </form>
+  </div>
+</div>
+
+{% if entries %}
+<section class="panel panel-flush">
+  <div class="list" style="padding:6px 22px">
+    {% for item in entries %}
+    <div class="list-item" style="align-items:flex-start;{{ 'opacity:.72' if item.read_at }}">
+      <span class="timeline-dot" style="margin-top:7px;background:{{ 'var(--muted-2)' if item.read_at else 'var(--violet-500)' }}"></span>
+      <div class="grow">
+        <div class="row-between" style="gap:10px">
+          <b>{{ item.title }}</b>
+          <span class="muted" style="font-size:.7rem">{{ item.created_at|datetimeformat }}</span>
+        </div>
+        <p class="muted" style="font-size:.82rem;margin:3px 0 6px">{{ item.body }}</p>
+        <div class="row">
+          {% if item.link %}<a class="btn btn-ghost btn-sm" href="{{ item.link }}">Open</a>{% endif %}
+          {% if not item.read_at %}
+          <form method="post" action="/app/notifications/{{ item.id }}/read">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <button class="btn btn-quiet btn-sm" type="submit">Mark read</button>
+          </form>
+          {% else %}<span class="badge badge-green">Read</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<section class="panel">{{ empty('No notifications yet', 'Renewal reminders and payment receipts will appear here.', 'bell') }}</section>
+{% endif %}
+{% endblock %}

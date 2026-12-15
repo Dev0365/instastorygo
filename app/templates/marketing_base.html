@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block body_class %}marketing{% endblock %}
+{% block content %}
+{% include "_header.html" %}
+<main id="main">{% block page %}{% endblock %}</main>
+{% include "_footer.html" %}
+{% endblock %}

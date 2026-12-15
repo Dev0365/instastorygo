@@ -1,0 +1,118 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, empty, stat %}
+{% block page_kicker %}Intelligence{% endblock %}
+{% block page_title %}Growth &amp; insights{% endblock %}
+{% block app_content %}
+{% set follower_series = series.get('followers', []) %}
+{% set first_value = follower_series[0].value if follower_series else none %}
+{% set last_value = follower_series[-1].value if follower_series else none %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">{{ 'Creator' if kind == 'creator' else 'Brand' }} intelligence</span>
+    <h1>Growth &amp; insights</h1>
+    <p>Only stored snapshots are shown. Nothing is estimated or interpolated.</p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/instagram">{{ icon('instagram', 15) }} Instagram data</a></div>
+</div>
+
+<div class="stat-grid">
+  {{ stat('Followers', '{:,}'.format(last_value|int), ('{:+,}'.format((last_value|int) - (first_value|int))) ~ ' since first snapshot' if follower_series|length > 1 else 'Waiting for a second snapshot', 'users', 'indigo') }}
+  {% for metric, change in changes.items() if metric != 'followers' %}
+  <div class="stat">
+    <div class="stat-top"><span class="stat-label">{{ metric.replace('_', ' ')|title }}</span><span class="stat-icon {{ 'green' if change else 'amber' }}">{{ icon('trend' if change else 'clock', 16) }}</span></div>
+    {% if change %}
+    <div class="stat-value">{{ '{:,}'.format(change.to|round|int) }}{% if change.percent is not none %}<span style="font-size:.7rem;font-weight:600;color:{{ 'var(--green-500)' if change.percent >= 0 else 'var(--rose-500)' }};margin-left:6px">{{ '%+.1f'|format(change.percent) }}%</span>{% endif %}</div>
+    <div class="stat-sub">30 days · {{ change.samples }} samples · {{ change.source_label }}</div>
+    {% else %}
+    <div class="stat-value" style="font-size:1rem">No data</div>
+    <div class="stat-sub">Not enough samples for a 30-day change</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<section class="panel mt-3">
+  <div class="panel-head">
+    <div><h2>Follower trend</h2><p>Up to 180 days of stored snapshots</p></div>
+    <span class="badge badge-indigo">Stored data</span>
+  </div>
+  {% if follower_series|length > 1 %}
+  <div data-chart='{{ {"type": "line", "values": follower_series|map(attribute="value")|list, "labels": follower_series|map(attribute="captured_on")|map("datetimeformat")|list, "label": "Follower trend", "height": 250}|tojson }}'></div>
+  <div class="chart-legend"><span><span class="dot violet"></span>Followers</span><span class="muted">{{ follower_series|length }} stored point(s)</span></div>
+  {% else %}
+  {{ empty('A line needs at least two snapshots', 'Run a sync in a few days, or add a reported number from the Instagram data page.', 'chart', '/app/instagram', 'Open Instagram data') }}
+  {% endif %}
+</section>
+
+<div class="grid-main mt-3">
+  <section class="panel">
+    <div class="panel-head"><h2>Audience</h2><span class="muted" style="font-size:.76rem">{{ 'Available' if audience.available else 'Unavailable' }}</span></div>
+    {% if audience.available %}
+      {% for group, info in audience.groups.items() %}
+      <h3 style="margin-top:18px">{{ group.replace('_', ' ')|title }}</h3>
+      <div class="bar-list">
+        {% for b in info.top %}
+        <div class="bar-row">
+          <span>{{ b.bucket }}</span>
+          <span class="track"><span style="width: {{ b.share }}%"></span></span>
+          <b>{{ b.share }}%</b>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty" style="padding:26px 10px">
+        <span class="empty-icon">{{ icon('users', 22) }}</span>
+        <h3>Audience data not available</h3>
+        <p>{{ audience.note }}</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Content performance</h2><span class="muted" style="font-size:.76rem">{{ 'Available' if content.available else 'Unavailable' }}</span></div>
+    {% if content.available %}
+      <div class="table-wrap">
+        <table class="data-table" style="min-width:0">
+          <thead><tr><th>Format</th><th>Posts</th><th>Avg engagement</th></tr></thead>
+          <tbody>{% for kind_name, info in content.by_type.items() %}<tr><td><b>{{ kind_name }}</b></td><td class="num">{{ info.count }}</td><td class="num">{{ info.avg_engagement }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      {% if content.trend %}<div class="note mt-2">Newest three average <b>{{ content.trend.recent_avg }}</b> interactions; previous three <b>{{ content.trend.older_avg }}</b>.</div>{% endif %}
+      <p class="muted" style="font-size:.74rem;margin-top:10px">{{ content.note }}</p>
+    {% else %}
+      <p class="muted" style="font-size:.82rem">{{ content.note }}</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel mt-3">
+  <div class="panel-head"><h2>Evidence-backed advice</h2><span class="badge badge-cyan">Rules engine</span></div>
+  {% if advice %}
+  <div class="list">
+    {% for item in advice %}
+    <div class="list-item">
+      <span class="stat-icon" style="width:34px;height:34px;border-radius:10px">{{ icon('sparkles', 16) }}</span>
+      <div class="grow"><b>{{ item.advice }}</b><span>{{ item.evidence }}</span></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">No advice can be generated until more data is stored.</p>{% endif %}
+</section>
+
+<section class="panel panel-flush mt-3">
+  <div class="panel-head"><h2>Data coverage</h2><p>What is stored, how many samples and where it came from</p></div>
+  {% if coverage %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Metric</th><th>Samples</th><th>Source</th><th>First</th><th>Last</th></tr></thead>
+      <tbody>
+      {% for metric, info in coverage.items() %}
+      <tr><td><b>{{ metric }}</b></td><td class="num">{{ info.samples }}</td><td>{{ badge(info.source_label) }}</td><td class="muted">{{ info.first_at|datetimeformat }}</td><td class="muted">{{ info.last_at|datetimeformat }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{{ empty('No metrics stored yet', 'Connect Instagram and run a sync to start collecting coverage.', 'layers', '/app/instagram', 'Connect Instagram') }}{% endif %}
+</section>
+{% endblock %}

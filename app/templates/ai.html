@@ -1,0 +1,106 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, avatar, empty %}
+{% block page_kicker %}Intelligence{% endblock %}
+{% block page_title %}{{ 'Creator AI' if role == 'creator' else 'Brand AI' }}{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">{{ 'Creator' if role == 'creator' else 'Brand' }} assistant</span>
+    <h1>{{ 'Creator AI' if role == 'creator' else 'Brand AI' }}</h1>
+    <p>Answers use only your authorised data. Every number carries its source label.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/app/ai">{{ icon('plus', 15) }} New conversation</a>
+    <a class="btn btn-ghost" href="/app/subscription">{{ icon('card', 15) }} Plan</a>
+  </div>
+</div>
+
+<div class="ai-status">
+  {% if llm_enabled %}
+  <span class="badge badge-green">Language model configured</span>
+  {% else %}
+  <span class="badge badge-amber">Rules engine · language model not configured</span>
+  {% endif %}
+  {% if plan %}<span class="badge badge-indigo">{{ plan.plan|replace('_', ' ')|title }} · {{ remaining }} questions left today</span>{% endif %}
+  <span class="badge badge-violet">Answers cite evidence</span>
+</div>
+{% if llm_error %}<div class="alert alert-warn">{{ icon('alert', 16) }}<span>Language model error: {{ llm_error }}. The answer below came from the rules engine.</span></div>{% endif %}
+{% if answer and answer.mode == 'limit' %}<div class="alert alert-warn">{{ icon('alert', 16) }}<span>{{ answer.answer }}</span></div>{% endif %}
+
+<div class="ai-layout">
+  <aside class="panel">
+    <div class="panel-head"><h2>Conversations</h2><span class="muted" style="font-size:.7rem">{{ conversations|length }}</span></div>
+    {% if conversations %}
+    <div class="conversation-list">
+      {% for item in conversations %}
+      <a class="conversation-item {{ 'is-active' if conversation and conversation.id == item.id }}" href="/app/ai?c={{ item.id }}">
+        <b>{{ item.title or 'Untitled' }}</b>
+        <span>{{ item.updated_at|datetimeformat }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted" style="font-size:.8rem">No saved conversations yet. Ask a question to start one.</p>
+    {% endif %}
+    <div class="note mt-2">Conversations are private to this workspace and assistant.</div>
+  </aside>
+
+  <section class="panel">
+    {% if conversation %}
+    <div class="panel-head">
+      <div><h2>{{ conversation.title }}</h2><p>{{ messages|length }} message(s)</p></div>
+      <form method="post" action="/app/ai/{{ conversation.id }}/delete">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="btn btn-quiet btn-sm" type="submit">{{ icon('close', 14) }} Delete</button>
+      </form>
+    </div>
+    <div class="chat-stream">
+      {% for message in messages %}
+      <div class="chat-msg {{ 'user' if message.role == 'user' else 'assistant' }}">
+        {{ avatar('You' if message.role == 'user' else 'AI', 'sm') }}
+        <div class="chat-bubble">
+          <div class="meta">
+            <b>{{ 'You' if message.role == 'user' else 'Assistant' }}</b>
+            {% if message.mode %}{{ badge(message.mode) }}{% endif %}
+            <span>{{ message.created_at|datetimeformat if message.created_at else '' }}</span>
+          </div>
+          <div style="white-space:pre-wrap">{{ message.content }}</div>
+          {% if message.evidence %}
+          <details><summary class="muted" style="cursor:pointer;font-size:.74rem;margin-top:8px">Evidence used</summary><pre>{{ message.evidence }}</pre></details>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty" style="padding:34px 14px">
+      <span class="empty-icon">{{ icon('sparkles', 24) }}</span>
+      <h3>Ask about your {{ 'growth, content or campaigns' if role == 'creator' else 'creators, campaigns or competitors' }}</h3>
+      <p>Choose a starting question or write your own. The assistant will say when a metric is unavailable.</p>
+    </div>
+    <div class="prompt-grid" style="max-width:620px;margin:0 auto 18px">
+      {% if role == 'creator' %}
+      <button class="prompt-btn" type="button" data-prompt="How is my growth this month?">How is my growth this month?</button>
+      <button class="prompt-btn" type="button" data-prompt="Which content format performs best?">Which content format performs best?</button>
+      <button class="prompt-btn" type="button" data-prompt="What should I post next?">What should I post next?</button>
+      <button class="prompt-btn" type="button" data-prompt="Which campaigns should I prioritise?">Which campaigns should I prioritise?</button>
+      {% else %}
+      <button class="prompt-btn" type="button" data-prompt="Which creators fit my next campaign?">Which creators fit my next campaign?</button>
+      <button class="prompt-btn" type="button" data-prompt="How did my campaigns perform?">How did my campaigns perform?</button>
+      <button class="prompt-btn" type="button" data-prompt="What are my competitors doing?">What are my competitors doing?</button>
+      <button class="prompt-btn" type="button" data-prompt="Compare my shortlisted creators.">Compare my shortlisted creators.</button>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <form method="post" action="/app/ai" class="chat-compose" data-validate>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      {% if conversation %}<input type="hidden" name="conversation_id" value="{{ conversation.id }}">{% endif %}
+      <label class="sr-only" for="ai-question">Your question</label>
+      <textarea id="ai-question" name="question" maxlength="500" required placeholder="Ask about your workspace…" rows="2">{{ question }}</textarea>
+      <button class="btn btn-primary" type="submit">{{ icon('send', 15) }} Ask</button>
+    </form>
+    <p class="muted" style="font-size:.7rem;margin:8px 0 0">{% if llm_enabled %}Answers come from the configured language model with your evidence attached.{% else %}Answers come from the deterministic rules engine over the same evidence.{% endif %}</p>
+  </section>
+</div>
+{% endblock %}

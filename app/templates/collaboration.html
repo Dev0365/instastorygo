@@ -1,0 +1,136 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, empty %}
+{% block page_kicker %}Collaborations{% endblock %}
+{% block page_title %}{{ collab.title }}{% endblock %}
+{% block app_content %}
+<a class="back-link" href="/app/collaborations">{{ icon('arrow-left', 15) }} Back to collaborations</a>
+<div class="page-head">
+  <div>
+    <span class="page-kicker">{{ collab.brand_name }} × @{{ collab.ig_username }}</span>
+    <h1>{{ collab.title }}</h1>
+    <p>Collaboration #{{ collab.id }} · agreed amount and payment state below.</p>
+  </div>
+  <div class="actions">{{ badge(summary.state) }}</div>
+</div>
+
+{% if request.query_params.get('error') == 'payment' %}
+<div class="alert alert-error">{{ icon('alert', 15) }} Payment not recorded. Enter a positive amount within the remaining agreed balance.</div>
+{% endif %}
+
+<div class="stat-grid">
+  <div class="stat"><div class="stat-top"><span class="stat-label">Agreed</span><span class="stat-icon indigo">{{ icon('handshake', 16) }}</span></div><div class="stat-value">₹{{ '{:,.0f}'.format(collab.agreed_cents / 100) }}</div><div class="stat-sub">Accepted application</div></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Paid</span><span class="stat-icon green">{{ icon('check-circle', 16) }}</span></div><div class="stat-value">₹{{ '{:,.0f}'.format(summary.paid_cents / 100) }}</div><div class="stat-sub">{{ payments|length }} payment record(s)</div></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Pending</span><span class="stat-icon amber">{{ icon('clock', 16) }}</span></div><div class="stat-value">₹{{ '{:,.0f}'.format(summary.pending_cents / 100) }}</div><div class="stat-sub">Still to settle</div></div>
+  <div class="stat accent"><div class="stat-top"><span class="stat-label">Deliverables</span><span class="stat-icon">{{ icon('file', 16) }}</span></div><div class="stat-value">{{ deliverables|length }}</div><div class="stat-sub">{{ deliverables|selectattr('status', 'equalto', 'APPROVED')|list|length }} approved</div></div>
+</div>
+
+<div class="grid-main mt-3">
+  <div class="stack">
+    <section class="panel panel-flush">
+      <div class="panel-head"><h2>Deliverables</h2><span class="muted" style="font-size:.76rem">Creator submits · brand approves</span></div>
+      {% if deliverables %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Link</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for d in deliverables %}
+          <tr>
+            <td><b>{{ d.kind }}</b></td>
+            <td><a href="{{ d.url }}" rel="nofollow noopener" target="_blank">Open deliverable {{ icon('external', 13) }}</a></td>
+            <td>{{ badge(d.status) }}</td>
+            <td class="actions">
+              {% if brand and d.status == 'SUBMITTED' %}
+              <form method="post" action="/app/deliverables/{{ d.id }}/approve">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <input type="hidden" name="next" value="/app/collaborations/{{ collab.id }}">
+                <button class="btn btn-primary btn-sm" type="submit">{{ icon('check', 14) }} Approve</button>
+              </form>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}{{ empty('Nothing submitted yet', 'The creator submits links to the agreed deliverables here.', 'file') }}{% endif %}
+      {% if creator %}
+      <div class="panel-body" style="border-top:1px solid var(--line)">
+        <form method="post" action="/app/collaborations/{{ collab.id }}/deliverable" class="row" style="align-items:flex-end">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <label class="field"><span>Type</span><input name="kind" value="reel" class="input" style="width:120px"></label>
+          <label class="field" style="flex:1;min-width:220px"><span>Deliverable URL</span><input name="url" type="url" placeholder="https://instagram.com/p/…" required class="input"></label>
+          <button class="btn btn-primary" type="submit">{{ icon('send', 14) }} Submit</button>
+        </form>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="panel panel-flush">
+      <div class="panel-head"><h2>Payments</h2><span class="muted" style="font-size:.76rem">Manual records with proof</span></div>
+      {% if payments %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Kind</th><th>Amount</th><th>Status</th><th>Proof</th></tr></thead>
+          <tbody>
+          {% for p in payments %}
+          <tr><td>{{ p.paid_at|datetimeformat }}</td><td>{{ p.kind }}</td><td class="num">₹{{ '{:,.0f}'.format(p.amount_cents / 100) }}</td><td>{{ badge(p.status) }}</td><td>{% if p.proof_url %}<a href="{{ p.proof_url }}" rel="nofollow noopener" target="_blank">View</a>{% else %}—{% endif %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}{{ empty('No payments recorded', 'Advances, balances and refunds appear here once recorded.', 'wallet') }}{% endif %}
+      {% if brand %}
+      <div class="panel-body" style="border-top:1px solid var(--line)">
+        <form method="post" action="/app/collaborations/{{ collab.id }}/payment" class="row" style="align-items:flex-end">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <label class="field"><span>Amount</span><input name="amount" type="number" min="0" step="0.01" required class="input" style="width:120px"></label>
+          <label class="field"><span>Kind</span><select name="kind" class="select" style="width:120px"><option value="advance">Advance</option><option value="balance">Balance</option><option value="refund">Refund</option></select></label>
+          <label class="field"><span>Status</span><select name="status" class="select" style="width:160px"><option value="PAID">Paid</option><option value="ADVANCE_PAID">Advance paid</option><option value="PARTIALLY_PAID">Partially paid</option><option value="REFUNDED">Refunded</option></select></label>
+          <label class="field" style="flex:1;min-width:180px"><span>Proof URL</span><input name="proof_url" type="url" placeholder="https://…" class="input"></label>
+          <button class="btn btn-primary" type="submit">Record</button>
+        </form>
+        <p class="note mt-2">Records are manual until a payment gateway is authorised. Never treat an estimate as a verified payment.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Summary</h2></div>
+      <dl class="kv">
+        <dt>State</dt><dd>{{ badge(summary.state) }}</dd>
+        <dt>Agreed</dt><dd>₹{{ '{:,.0f}'.format(collab.agreed_cents / 100) }}</dd>
+        <dt>Paid</dt><dd>₹{{ '{:,.0f}'.format(summary.paid_cents / 100) }}</dd>
+        <dt>Pending</dt><dd>₹{{ '{:,.0f}'.format(summary.pending_cents / 100) }}</dd>
+        <dt>Brand</dt><dd>{{ collab.brand_name }}</dd>
+        <dt>Creator</dt><dd><a href="/app/creators/{{ collab.creator_id }}">@{{ collab.ig_username }}</a></dd>
+      </dl>
+      <div class="progress mt-2"><span style="width: {{ (summary.paid_cents / collab.agreed_cents * 100) if collab.agreed_cents else 0 }}%"></span></div>
+      <p class="muted" style="font-size:.72rem;margin-top:6px">Paid share of the agreed amount</p>
+    </section>
+
+    {% if brand %}
+    <section class="panel">
+      <div class="panel-head"><h2>Attribution</h2></div>
+      <p class="muted" style="font-size:.82rem">Followers attributed to this creator, supported by your own evidence (promo code, UTM, landing page). Reported value: <b>{{ collab.attributed_followers }}</b></p>
+      <form method="post" action="/app/collaborations/{{ collab.id }}/attribution" class="row">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input name="followers" type="number" min="0" value="{{ collab.attributed_followers }}" class="input input-sm">
+        <button class="btn btn-ghost" type="submit">Save attribution</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <div class="panel-head"><h2>Workflow</h2></div>
+      <div class="timeline">
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Application accepted</b><span>Collaboration opened</span></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Deliverables submitted</b><span>Links recorded by the creator</span></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Brand approval</b><span>Approved items can be paid</span></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Payment recorded</b><span>Manual with proof link</span></div></div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, avatar, empty, stat %}
+{% block page_kicker %}Discovery{% endblock %}
+{% block page_title %}Competitor intelligence{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Competitor intelligence</span>
+    <h1>Public competitor signals</h1>
+    <p>Only public data returned by Meta's Business Discovery API is stored, and only for accounts that permit it. Nothing is scraped, estimated or inferred.</p>
+  </div>
+  <div class="actions">
+    <form method="post" action="/app/competitors/refresh">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <button class="btn btn-primary" type="submit">{{ icon('refresh', 15) }} Refresh public data</button>
+    </form>
+  </div>
+</div>
+{% if error %}<div class="alert alert-error">{{ icon('alert', 16) }}<span>{{ error }}</span></div>{% endif %}
+
+<div class="grid-side">
+  <section class="panel">
+    <div class="panel-head"><h2>Add a competitor</h2></div>
+    <form method="post" action="/app/competitors/add" data-validate>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <label class="field"><span>Public Instagram username</span><input name="username" placeholder="rivalbrand" required></label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">{{ icon('plus', 15) }} Add competitor</button></div>
+    </form>
+    <p class="note mt-2">The account must be a public professional account that permits Business Discovery. Private accounts cannot be added.</p>
+  </section>
+
+  <div class="stack">
+    {% if entries %}
+      {% for entry in entries %}
+      <section class="panel">
+        <div class="panel-head">
+          <div class="row" style="gap:10px;flex-wrap:nowrap">
+            {{ avatar(entry.account.ig_username, 'md') }}
+            <div><h2 style="margin:0">@{{ entry.account.ig_username }}</h2><p>{{ entry.snapshots }} snapshot(s) stored</p></div>
+          </div>
+          <form method="post" action="/app/competitors/remove">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <input type="hidden" name="id" value="{{ entry.account.id }}">
+            <button class="btn btn-quiet btn-sm" type="submit">Remove</button>
+          </form>
+        </div>
+        {% if entry.account.last_error %}<div class="alert alert-error">{{ icon('alert', 15) }}<span>Last refresh failed: {{ entry.account.last_error }}</span></div>{% endif %}
+        {% if entry.latest %}
+        <div class="grid-4" style="gap:10px">
+          <div class="stat" style="padding:12px"><span class="stat-label">Followers</span><div class="stat-value" style="font-size:1.25rem">{{ entry.latest.followers }}</div></div>
+          <div class="stat" style="padding:12px"><span class="stat-label">Media</span><div class="stat-value" style="font-size:1.25rem">{{ entry.latest.media_count }}</div></div>
+          <div class="stat" style="padding:12px"><span class="stat-label">Avg likes</span><div class="stat-value" style="font-size:1.25rem">{{ entry.latest.avg_likes or '—' }}</div></div>
+          <div class="stat" style="padding:12px"><span class="stat-label">Avg comments</span><div class="stat-value" style="font-size:1.25rem">{{ entry.latest.avg_comments or '—' }}</div></div>
+        </div>
+        <div class="row mt-2">
+          <span class="badge badge-indigo">{{ entry.latest.source_label }}</span>
+          {% if entry.follower_delta is not none %}<span class="badge {{ 'badge-green' if entry.follower_delta >= 0 else 'badge-rose' }}">{{ '%+d'|format(entry.follower_delta) }} since previous</span>{% endif %}
+          <span class="muted" style="font-size:.74rem">Captured {{ entry.latest.captured_on|datetimeformat }}</span>
+        </div>
+        {% else %}
+        <p class="muted" style="font-size:.84rem">No public data captured yet. Refresh after connecting Instagram.</p>
+        {% endif %}
+      </section>
+      {% endfor %}
+    {% else %}
+    <section class="panel">{{ empty('No competitors yet', 'Add a public professional account to start tracking its available public metrics.', 'eye') }}</section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, empty, stat %}
+{% block page_kicker %}Payments{% endblock %}
+{% block page_title %}{{ 'Earnings' if user.role == 'creator' else 'Payments' }}{% endblock %}
+{% block app_content %}
+{% set agreed_total = summaries|map(attribute='collab')|map(attribute='agreed_cents')|sum %}
+{% set paid_total = summaries|sum(attribute='paid_cents') %}
+{% set pending_total = summaries|sum(attribute='pending_cents') %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">{{ 'Creator earnings' if user.role == 'creator' else 'Brand payments' }}</span>
+    <h1>{{ 'Your earnings' if user.role == 'creator' else 'Payments to creators' }}</h1>
+    <p>{% if user.role == 'creator' %}What brands have agreed, paid and still owe.{% else %}What you have agreed and paid across collaborations.{% endif %}</p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/collaborations">{{ icon('handshake', 15) }} Collaborations</a></div>
+</div>
+
+<div class="stat-grid">
+  {{ stat('Agreed value', '₹' ~ '{:,.0f}'.format(agreed_total / 100), summaries|length ~ ' collaboration(s)', 'handshake', 'indigo') }}
+  {{ stat('Paid', '₹' ~ '{:,.0f}'.format(paid_total / 100), 'Confirmed records', 'check-circle', 'green') }}
+  {{ stat('Pending', '₹' ~ '{:,.0f}'.format(pending_total / 100), 'Still to settle', 'clock', 'amber') }}
+  {{ stat('Currency', 'INR', 'Records are stored in paise', 'card', '', true) }}
+</div>
+
+{% if summaries %}
+<section class="panel panel-flush mt-3">
+  <div class="panel-head"><h2>Payment summary</h2><span class="muted" style="font-size:.76rem">Per collaboration</span></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Campaign</th><th>{{ 'Brand' if user.role == 'creator' else 'Creator' }}</th><th>Agreed</th><th>Paid</th><th>Pending</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for s in summaries %}
+      <tr>
+        <td><a href="/app/collaborations/{{ s.collab.id }}"><b>{{ s.collab.title }}</b></a><span class="muted">Collaboration #{{ s.collab.id }}</span></td>
+        <td class="muted">{% if user.role == 'creator' %}{{ s.collab.brand_name }}{% else %}@{{ s.collab.ig_username }}{% endif %}</td>
+        <td class="num">₹{{ '{:,.0f}'.format(s.collab.agreed_cents / 100) }}</td>
+        <td class="num">₹{{ '{:,.0f}'.format(s.paid_cents / 100) }}</td>
+        <td class="num">₹{{ '{:,.0f}'.format(s.pending_cents / 100) }}</td>
+        <td>{{ badge(s.state) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panel-foot">Payment records are manual unless a gateway integration confirms them. Estimates are never shown as paid.</div>
+</section>
+{% else %}
+<section class="panel mt-3">{{ empty('No payment records yet', 'Agreed collaborations and their payments will appear here.', 'wallet', '/app/collaborations', 'View collaborations') }}</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, avatar, empty, stat %}
+{% block page_kicker %}Collaborations{% endblock %}
+{% block page_title %}Collaborations{% endblock %}
+{% block app_content %}
+{% set agreed = collaborations|sum(attribute='agreed_cents') %}
+{% set active = collaborations|selectattr('status', 'in', ['ACTIVE', 'IN_PROGRESS', 'AGREED'])|list|length %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Collaborations</span>
+    <h1>{{ 'Your collaborations' if user.role == 'creator' else 'Creator collaborations' }}</h1>
+    <p>Deliverables, approvals and payment state for agreed work.</p>
+  </div>
+  <div class="actions">
+    {% if user.role == 'creator' %}<a class="btn btn-ghost" href="/app/opportunities">{{ icon('megaphone', 15) }} Find work</a>
+    {% else %}<a class="btn btn-ghost" href="/app/campaigns">{{ icon('megaphone', 15) }} Campaigns</a>{% endif %}
+    <a class="btn btn-primary" href="/app/payments">{{ icon('wallet', 15) }} {{ 'Earnings' if user.role == 'creator' else 'Payments' }}</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  {{ stat('Collaborations', collaborations|length, 'Total agreed work', 'handshake', 'indigo') }}
+  {{ stat('Active', active, 'In progress', 'clock', 'green') }}
+  {{ stat('Agreed value', '₹' ~ '{:,.0f}'.format(agreed / 100), 'Across all collaborations', 'wallet', 'amber') }}
+  {{ stat('Counterpart', 'Creators' if user.role == 'brand' else 'Brands', 'Visible in each record', 'users', '', true) }}
+</div>
+
+{% if collaborations %}
+<section class="panel panel-flush mt-3">
+  <div class="panel-head"><h2>All collaborations</h2><a class="panel-link" href="/app/payments">Payment overview</a></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Campaign</th><th>{{ 'Brand' if user.role == 'creator' else 'Creator' }}</th><th>Agreed</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for c in collaborations %}
+      <tr>
+        <td><a href="/app/collaborations/{{ c.id }}"><b>{{ c.title }}</b></a><span class="muted">Collaboration #{{ c.id }}</span></td>
+        <td>
+          {% if user.role == 'creator' %}
+          <div class="cell-main">{{ avatar(c.brand_name, 'sm') }}<div><b>{{ c.brand_name }}</b><span>Brand</span></div></div>
+          {% else %}
+          <div class="cell-main">{{ avatar(c.ig_username, 'sm') }}<div><b>@{{ c.ig_username }}</b><span>Creator</span></div></div>
+          {% endif %}
+        </td>
+        <td class="num">₹{{ '{:,.0f}'.format(c.agreed_cents / 100) }}</td>
+        <td>{{ badge(c.status) }}</td>
+        <td class="actions"><a class="btn btn-ghost btn-sm" href="/app/collaborations/{{ c.id }}">Open</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="panel mt-3">{{ empty('No collaborations yet', 'Collaborations open when a brand accepts a creator application.', 'handshake', '/app/campaigns' if user.role == 'brand' else '/app/opportunities', 'Browse campaigns') }}</section>
+{% endif %}
+{% endblock %}

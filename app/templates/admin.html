@@ -1,0 +1,49 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, avatar, empty, stat %}
+{% block page_kicker %}Admin{% endblock %}
+{% block page_title %}Admin console{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div><span class="page-kicker">Admin console</span><h1>Platform overview</h1><p>Accounts, records and audit activity.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="/admin/jobs">{{ icon('layers', 15) }} Operations</a></div>
+</div>
+
+<div class="stat-grid">
+  {% for role, n in roles.items() %}
+  <div class="stat"><div class="stat-top"><span class="stat-label">{{ role }} accounts</span><span class="stat-icon indigo">{{ icon('user', 16) }}</span></div><div class="stat-value">{{ n }}</div><div class="stat-sub">Registered users</div></div>
+  {% endfor %}
+  {% for table, n in counts.items() %}
+  <div class="stat"><div class="stat-top"><span class="stat-label">{{ table|replace('_', ' ') }}</span><span class="stat-icon">{{ icon('layers', 16) }}</span></div><div class="stat-value">{{ n }}</div><div class="stat-sub">Stored records</div></div>
+  {% endfor %}
+</div>
+
+<div class="grid-main mt-3">
+  <section class="panel panel-flush">
+    <div class="panel-head"><h2>Users</h2><span class="muted" style="font-size:.76rem">{{ users|length }} total</span></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+        <tbody>
+        {% for u in users %}
+        <tr><td class="mono">{{ u.id }}</td><td><div class="cell-main">{{ avatar(u.name, 'sm') }}<div><b>{{ u.name }}</b><span>{{ u.email }}</span></div></div></td><td class="muted">{{ u.email }}</td><td>{{ badge(u.role) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel panel-flush">
+    <div class="panel-head"><h2>Audit log</h2><span class="muted" style="font-size:.76rem">{{ audit|length }} entries</span></div>
+    <div class="table-wrap">
+      <table class="data-table" style="min-width:420px">
+        <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th></tr></thead>
+        <tbody>
+        {% for a in audit %}
+        <tr><td class="muted">{{ a.created_at|datetimeformat }}</td><td>{{ a.actor_id or '—' }}</td><td><b>{{ a.action }}</b></td><td class="muted">{{ a.entity }} #{{ a.entity_id or '' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block page_kicker %}Auto-renew{% endblock %}
+{% block page_title %}Set up auto-renew{% endblock %}
+{% block content_class %}narrow{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div><span class="page-kicker">Monthly mandate</span><h1>Set up auto-renew</h1><p>{{ plan_name }} · ₹{{ price_inr }}/month</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/subscription">Back to plan</a></div>
+</div>
+<div class="grid-side">
+  <section class="panel">
+    <div class="panel-head"><h2>What happens</h2></div>
+    <div class="timeline">
+      <div class="timeline-item"><span class="timeline-dot"></span><div><b>Mandate created at Razorpay</b><span>You approve the recurring charge</span></div></div>
+      <div class="timeline-item"><span class="timeline-dot"></span><div><b>Signed webhook confirms</b><span>Only then does the plan activate</span></div></div>
+      <div class="timeline-item"><span class="timeline-dot"></span><div><b>Cancel any time</b><span>Provider-first cancellation</span></div></div>
+    </div>
+    <div class="note mt-2">Closing this page leaves the plan unchanged. The mandate itself may still exist at Razorpay until cancelled.</div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Continue to Razorpay</h2><span class="badge badge-indigo">Secure</span></div>
+    <p class="muted" style="font-size:.84rem">Your plan activates only after Razorpay confirms the first charge through a signed webhook.</p>
+    <button id="rzp" class="btn btn-primary btn-block btn-lg">{{ icon('refresh', 15) }} Open Razorpay checkout</button>
+    <p id="status" class="muted" style="margin-top:10px;font-size:.8rem" role="status" aria-live="polite"></p>
+  </section>
+</div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  const options = {
+    key: "{{ key_id }}",
+    subscription_id: "{{ subscription_id }}",
+    name: "InstaStoryGo",
+    description: "{{ plan_name }} monthly subscription",
+    handler: function () {
+      document.getElementById("status").textContent =
+        "Payment submitted. Waiting for Razorpay confirmation; refresh the plan page shortly.";
+    },
+    theme: { color: "#6D4AFF" }
+  };
+  const rzp = new Razorpay(options);
+  document.getElementById("rzp").addEventListener("click", function (event) {
+    event.preventDefault();
+    rzp.open();
+  });
+</script>
+{% endblock %}

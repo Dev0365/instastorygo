@@ -1,0 +1,97 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, empty %}
+{% block page_kicker %}Instagram{% endblock %}
+{% block page_title %}Instagram data{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Data connection</span>
+    <h1>Instagram account</h1>
+    <p>Connect an Instagram professional account to import authorised insights. Tokens stay encrypted and are never shown.</p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/growth">{{ icon('trend', 15) }} Growth &amp; insights</a></div>
+</div>
+{% if error %}<div class="alert alert-error">{{ icon('alert', 16) }}<span>{{ error }}</span></div>{% endif %}
+
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head"><h2>Connection status</h2>
+      {% if account and account.status == 'CONNECTED' %}<span class="badge badge-green">Connected</span>
+      {% elif account %}<span class="badge badge-rose">{{ account.status|title }}</span>
+      {% else %}<span class="badge badge-amber">Not connected</span>{% endif %}
+    </div>
+    {% if account and account.status == 'CONNECTED' %}
+    <div class="row" style="gap:14px">
+      <span class="avatar-lg" style="border-radius:18px">{{ account.username[:2]|upper if account.username else 'IG' }}</span>
+      <div>
+        <h2 style="margin-bottom:2px">@{{ account.username or account.ig_user_id }}</h2>
+        <p class="muted" style="margin:0;font-size:.82rem">{{ account.account_type or 'PROFESSIONAL' }} · connected {{ account.connected_at|datetimeformat }}</p>
+      </div>
+    </div>
+    <p class="muted mt-2" style="font-size:.84rem">Tokens are stored encrypted with the operator key. This page never renders the token or its length.</p>
+    <div class="row mt-2">
+      <form method="post" action="/app/instagram/sync">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="btn btn-primary" type="submit">{{ icon('refresh', 15) }} Sync now</button>
+      </form>
+      <form method="post" action="/app/instagram/disconnect">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="btn btn-ghost" type="submit">{{ icon('logout', 15) }} Disconnect</button>
+      </form>
+    </div>
+    {% elif account %}
+    <div class="empty" style="padding:26px 10px">
+      <span class="empty-icon">{{ icon('alert', 22) }}</span>
+      <h3>This account is disconnected</h3>
+      <p>Reconnect to resume syncing. Existing stored snapshots are kept.</p>
+      <a class="btn btn-primary btn-sm" href="/app/instagram/connect">Reconnect Instagram</a>
+    </div>
+    {% elif not profile_ready %}
+    <div class="empty" style="padding:26px 10px">
+      <span class="empty-icon">{{ icon('user', 22) }}</span>
+      <h3>Create your profile first</h3>
+      <p>A workspace profile is needed before an Instagram account can be attached.</p>
+      <a class="btn btn-primary btn-sm" href="/app/">Go to dashboard</a>
+    </div>
+    {% elif not configured %}
+    <div class="alert alert-warn">{{ icon('alert', 16) }}<span>Instagram is not configured on this server. An administrator must set META_APP_ID and META_APP_SECRET, and Meta must approve the app for the requested permissions.</span></div>
+    <a class="btn btn-primary" href="/app/instagram/connect">Try connection</a>
+    {% else %}
+    <p class="muted" style="font-size:.88rem">Connect your Instagram professional account to import authorised profile, media and insight data. Meta controls which fields the app may request.</p>
+    <a class="btn btn-primary" href="/app/instagram/connect">{{ icon('instagram', 15) }} Connect Instagram</a>
+    {% endif %}
+  </section>
+
+  <aside class="stack">
+    <section class="panel panel-dark">
+      <div class="panel-head"><h2>What gets imported</h2></div>
+      <div class="timeline">
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Profile</b><span>Username, account type, followers</span></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Media</b><span>Recent posts and Reels with metrics</span></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Insights</b><span>Reach, impressions and audience where permitted</span></div></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Honest limits</h2></div>
+      <p class="muted" style="font-size:.8rem">Stories and Highlights are not exposed by Meta Graph Business Discovery for other accounts. Missing metrics stay missing; the app does not estimate them.</p>
+      <a class="btn btn-ghost btn-sm" href="/trust/">How access works</a>
+    </section>
+  </aside>
+</div>
+
+<section class="panel panel-flush mt-3">
+  <div class="panel-head"><h2>Data coverage</h2><p>Stored metrics, sample counts and source labels</p></div>
+  {% if coverage %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Metric</th><th>Samples</th><th>Source</th><th>Last capture</th></tr></thead>
+      <tbody>
+      {% for metric, info in coverage.items() %}
+      <tr><td><b>{{ metric }}</b></td><td class="num">{{ info.samples }}</td><td>{{ badge(info.source_label) }}</td><td class="muted">{{ info.last_at|datetimeformat }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{{ empty('No metrics stored yet', 'Connect Instagram and run a sync to start collecting coverage.', 'layers') }}{% endif %}
+</section>
+{% endblock %}

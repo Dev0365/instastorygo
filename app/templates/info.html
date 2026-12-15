@@ -1,0 +1,18 @@
+{% extends "marketing_base.html" %}
+{% block body_class %}marketing page-info{% endblock %}
+{% block page %}
+<main class="info-page" id="main">
+  <div class="container container-narrow">
+    <span class="m-kicker">InstaStoryGo</span>
+    <h1>{{ page_heading }}</h1>
+    <p class="info-updated">Updated {{ page_updated }}</p>
+    {% for section in page_sections %}
+    <h2>{{ section.heading }}</h2>
+    {% for para in section.paragraphs %}<p>{{ para }}</p>{% endfor %}
+    {% if section.bullets %}<ul>{% for bullet in section.bullets %}<li>{{ bullet }}</li>{% endfor %}</ul>{% endif %}
+    {% if section.link_href %}<p><a href="{{ section.link_href }}">{{ section.link_text }}</a></p>{% endif %}
+    {% endfor %}
+    <p style="margin-top:26px"><a class="btn btn-ghost" href="/{{ lang }}/">← Back to InstaStoryGo</a></p>
+  </div>
+</main>
+{% endblock %}

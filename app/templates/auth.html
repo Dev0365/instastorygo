@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block body_class %}auth-body{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <aside class="auth-aside">
+    <a class="m-logo" href="/">
+      <span class="m-logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="6"/><circle cx="12" cy="12" r="4.4" stroke-dasharray="20 8"/><path d="M10.6 9.6 14.8 12l-4.2 2.4V9.6Z" fill="#fff" stroke="none"/>
+        </svg>
+      </span>
+      <span>InstaStoryGo<small>Creator intelligence</small></span>
+    </a>
+    <div>
+      <span class="m-eyebrow"><span class="dot"></span> {{ ('Creator workspace' if role == 'creator' else 'Brand workspace') if mode == 'signup' else 'Welcome back' }}</span>
+      <h2>{% if mode == 'signup' %}Run creator marketing with evidence, not guesswork.{% else %}Pick up where your workspace left off.{% endif %}</h2>
+      <p>{% if mode == 'signup' %}Discover creators, verify audience quality, run campaigns and prove ROI. Every metric shows its source.{% else %}Sign in to your creator or brand workspace. Data stays separated by role.{% endif %}</p>
+      <ul class="auth-points">
+        <li>{{ icon('check-circle', 16) }} Authorised Meta data only</li>
+        <li>{{ icon('check-circle', 16) }} AI answers label their mode</li>
+        <li>{{ icon('check-circle', 16) }} Role-scoped navigation and data</li>
+        <li>{{ icon('check-circle', 16) }} Provider-confirmed payments</li>
+      </ul>
+    </div>
+    <p style="font-size:.74rem;color:rgba(255,255,255,.4)">© {{ year }} InstaStoryGo · <a href="/privacy/" style="color:rgba(255,255,255,.6)">Privacy</a> · <a href="/terms/" style="color:rgba(255,255,255,.6)">Terms</a></p>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>{% if mode == 'signup' %}Create your account{% else %}Welcome back{% endif %}</h1>
+      <p>{% if mode == 'signup' %}Choose your workspace. You can connect Instagram later.{% else %}Log in to your InstaStoryGo workspace.{% endif %}</p>
+      {% if error %}<div class="alert alert-error">{{ icon('alert', 16) }}<span>{{ error }}</span></div>{% endif %}
+      {% if mode == 'signup' %}
+      <form method="post" action="/signup" data-validate>
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <div class="role-toggle">
+          <label>
+            <input type="radio" name="role" value="creator" {% if role != 'brand' %}checked{% endif %}>
+            <span>Creator <small>Insights, campaigns, earnings</small></span>
+          </label>
+          <label>
+            <input type="radio" name="role" value="brand" {% if role == 'brand' %}checked{% endif %}>
+            <span>Brand <small>Discovery, campaigns, ROI</small></span>
+          </label>
+        </div>
+        <label class="field"><span>Name</span><input name="name" value="{{ values.name|default('') }}" required maxlength="80" autocomplete="name"></label>
+        <label class="field"><span>Email</span><input type="email" name="email" value="{{ values.email|default('') }}" required autocomplete="email"></label>
+        <label class="field"><span>Password</span><input type="password" name="password" required minlength="8" autocomplete="new-password"><small>At least 8 characters.</small></label>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">Create account</button>
+      </form>
+      <p class="auth-switch">Already registered? <a href="/login">Log in</a></p>
+      {% else %}
+      <form method="post" action="/login" data-validate>
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <label class="field"><span>Email</span><input type="email" name="email" value="{{ values.email|default('') }}" required autocomplete="email"></label>
+        <label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">Log in</button>
+      </form>
+      <p class="auth-switch">New here? <a href="/signup">Create an account</a></p>
+      {% endif %}
+      <p class="auth-switch" style="font-size:.74rem;margin-top:14px"><a href="/">← Back to the website</a></p>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "marketing_base.html" %}
+{% block body_class %}marketing page-info{% endblock %}
+{% block page %}
+<main class="info-page" id="main">
+  <div class="container container-narrow">
+    <span class="m-kicker">Privacy</span>
+    <h1>{{ page_heading }}</h1>
+    <p class="info-updated">Updated {{ page_updated }}</p>
+    <h2>Request deletion</h2>
+    <p>Email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> with the Instagram username and the InstaStoryGo page URL related to your request. Do not include passwords, access tokens, or other credentials.</p>
+    <p>The operator will review the request and remove matching lookup-history rows and cached profile data from the app's local databases. The app does not automatically delete data when an email is sent, and a new lookup may create new records.</p>
+    <h2>What this request covers</h2>
+    <p>This process applies to matching lookup history and cached profile data held by InstaStoryGo. It cannot remove information held by Meta/Instagram, a third-party provider that may be enabled for the service, Render, or other services outside InstaStoryGo's app databases.</p>
+    <h2>Other data stored in your browser</h2>
+    <p>Recent usernames are kept in your browser's localStorage. Clear them using the site's recent-lookups control when available, or clear this site's local storage in your browser settings.</p>
+    <h2>Disconnecting Instagram</h2>
+    <p>If you are the Instagram account connected by the service operator through OAuth, the operator can disconnect it through the app. If the service uses an environment-supplied token, the operator must remove or replace it in deployment configuration. You may also revoke the app's access in Instagram/Meta settings. This is separate from deletion of lookup records.</p>
+    <p style="margin-top:26px"><a class="btn btn-ghost" href="/{{ lang }}/">← Back to InstaStoryGo</a></p>
+  </div>
+</main>
+{% endblock %}

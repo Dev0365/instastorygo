@@ -1,0 +1,97 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, avatar, empty %}
+{% block page_kicker %}Campaigns{% endblock %}
+{% block page_title %}{{ campaign.title }}{% endblock %}
+{% block app_content %}
+<a class="back-link" href="{{ '/app/campaigns' if owner else '/app/opportunities' }}">{{ icon('arrow-left', 15) }} Back to campaigns</a>
+<div class="page-head">
+  <div>
+    <span class="page-kicker">{{ campaign.category }} · {{ campaign.brand_name }}</span>
+    <h1>{{ campaign.title }}</h1>
+    <p>{{ campaign.starts_at }} → {{ campaign.ends_at }} · {{ campaign.deliverables }}</p>
+  </div>
+  <div class="actions">{{ badge(campaign.status) }}</div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat"><div class="stat-top"><span class="stat-label">Budget</span><span class="stat-icon amber">{{ icon('wallet', 16) }}</span></div><div class="stat-value">₹{{ '{:,.0f}'.format(campaign.budget_cents / 100) }}</div><div class="stat-sub">{{ campaign.currency }} · campaign level</div></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Deliverables</span><span class="stat-icon indigo">{{ icon('file', 16) }}</span></div><div class="stat-value" style="font-size:1.05rem">{{ campaign.deliverables }}</div><div class="stat-sub">Agreed in the brief</div></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Window</span><span class="stat-icon green">{{ icon('calendar', 16) }}</span></div><div class="stat-value" style="font-size:1rem">{{ campaign.starts_at }}</div><div class="stat-sub">Ends {{ campaign.ends_at }}</div></div>
+  <div class="stat accent"><div class="stat-top"><span class="stat-label">Brand</span><span class="stat-icon">{{ icon('building', 16) }}</span></div><div class="stat-value" style="font-size:1.05rem">{{ campaign.brand_name }}</div><div class="stat-sub">Campaign owner</div></div>
+</div>
+
+<div class="grid-main mt-3">
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Brief</h2></div>
+      <p class="soft" style="white-space:pre-wrap;font-size:.9rem">{{ campaign.description }}</p>
+    </section>
+
+    {% if creator %}
+      {% if applied %}
+      <div class="alert alert-success">{{ icon('check-circle', 16) }}<span>You have applied. The brand will review your profile and message.</span></div>
+      {% else %}
+      <section class="panel">
+        <div class="panel-head"><h2>Apply to this campaign</h2><span class="muted" style="font-size:.76rem">The brand decides</span></div>
+        <form method="post" action="/app/campaigns/{{ campaign.id }}/apply" data-validate>
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <label class="field"><span>Message to the brand</span><textarea name="message" rows="4" placeholder="Why you fit this campaign, what you would make and when you can deliver."></textarea></label>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">{{ icon('send', 15) }} Send application</button></div>
+        </form>
+      </section>
+      {% endif %}
+    {% endif %}
+
+    {% if owner %}
+    <section class="panel panel-flush">
+      <div class="panel-head"><h2>Applications</h2><p>{{ applications|length }} received</p></div>
+      {% if applications %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Creator</th><th>Followers</th><th>Message</th><th>Status</th><th>Decision</th></tr></thead>
+          <tbody>
+          {% for a in applications %}
+          <tr>
+            <td><div class="cell-main">{{ avatar(a.ig_username, 'sm') }}<div><b><a href="/app/creators/{{ a.creator_id }}">@{{ a.ig_username }}</a></b><span>Creator</span></div></div></td>
+            <td class="num">{{ '{:,}'.format(a.followers or 0) }}</td>
+            <td class="muted" style="max-width:280px">{{ a.message or '—' }}</td>
+            <td>{{ badge(a.status) }}</td>
+            <td>
+              {% if a.status == 'PENDING' %}
+              <form method="post" action="/app/applications/{{ a.id }}/decide" class="row" style="flex-wrap:nowrap">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <input name="agreed" type="number" min="0" step="0.01" placeholder="Agreed ₹" class="input input-sm" style="width:88px;flex:none">
+                <button class="btn btn-primary btn-sm" name="decision" value="ACCEPTED">Accept</button>
+                <button class="btn btn-ghost btn-sm" name="decision" value="REJECTED">Reject</button>
+              </form>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}{{ empty('No applications yet', 'Share the campaign or invite shortlisted creators to apply.', 'users') }}{% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Campaign facts</h2></div>
+      <dl class="kv">
+        <dt>Status</dt><dd>{{ badge(campaign.status) }}</dd>
+        <dt>Category</dt><dd>{{ campaign.category }}</dd>
+        <dt>Budget</dt><dd>₹{{ '{:,.0f}'.format(campaign.budget_cents / 100) }} {{ campaign.currency }}</dd>
+        <dt>Deliverables</dt><dd>{{ campaign.deliverables }}</dd>
+        <dt>Starts</dt><dd>{{ campaign.starts_at }}</dd>
+        <dt>Ends</dt><dd>{{ campaign.ends_at }}</dd>
+      </dl>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Working with brands</h2></div>
+      <p class="muted" style="font-size:.82rem">Applications, agreed amounts, deliverables and payments stay linked to this campaign. Nothing is agreed until the brand accepts an application.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

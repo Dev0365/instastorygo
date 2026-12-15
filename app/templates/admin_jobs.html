@@ -1,0 +1,68 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, empty %}
+{% block page_kicker %}Operations{% endblock %}
+{% block page_title %}Operations{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div><span class="page-kicker">Operations</span><h1>Jobs &amp; orders</h1><p>Background jobs, subscription orders and provider-first refunds.</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin">{{ icon('grid', 15) }} Admin</a>
+    <form method="post" action="/admin/jobs/run">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <button class="btn btn-primary" type="submit">{{ icon('play', 15) }} Run pending jobs</button>
+    </form>
+  </div>
+</div>
+
+<div class="stat-grid">
+  {% for status, count in stats.items() %}
+  <div class="stat"><div class="stat-top"><span class="stat-label">{{ status }}</span><span class="stat-icon indigo">{{ icon('layers', 16) }}</span></div><div class="stat-value">{{ count }}</div><div class="stat-sub">Jobs in this state</div></div>
+  {% endfor %}
+  {% if not stats %}<div class="stat"><div class="stat-top"><span class="stat-label">Queue</span><span class="stat-icon">{{ icon('layers', 16) }}</span></div><div class="stat-value">Empty</div><div class="stat-sub">No jobs recorded</div></div>{% endif %}
+</div>
+
+<section class="panel panel-flush mt-3">
+  <div class="panel-head"><h2>Job queue</h2><span class="muted" style="font-size:.76rem">{{ jobs|length }} recent</span></div>
+  {% if jobs %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Kind</th><th>Status</th><th>Attempts</th><th>Last error</th></tr></thead>
+      <tbody>
+      {% for job in jobs %}
+      <tr><td class="mono">{{ job.id }}</td><td><b>{{ job.kind }}</b></td><td>{{ badge(job.status) }}</td><td class="num">{{ job.attempts }}</td><td class="muted">{{ job.last_error or '—' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{{ empty('Job queue is empty', 'Scheduled sync, competitor refresh, expiry and reminder jobs appear here.', 'layers') }}{% endif %}
+</section>
+
+<section class="panel panel-flush mt-3">
+  <div class="panel-head"><h2>Subscription orders</h2><span class="muted" style="font-size:.76rem">Refunds call the provider first</span></div>
+  {% if orders %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Order</th><th>Owner</th><th>Plan</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for order in orders %}
+      <tr>
+        <td class="mono">{{ order.order_id }}</td><td class="muted">{{ order.owner_type }} {{ order.owner_id }}</td>
+        <td>{{ order.plan }}</td><td>{{ badge(order.status) }}</td>
+        <td>
+          {% if order.status == 'PAID' %}
+          <form method="post" action="/admin/refund">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <input type="hidden" name="order_id" value="{{ order.order_id }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Refund</button>
+          </form>
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{{ empty('No subscription orders', 'Orders created at checkout appear here.', 'card') }}{% endif %}
+  <div class="panel-foot">The local order state changes only if the payment provider accepts the refund.</div>
+</section>
+{% endblock %}

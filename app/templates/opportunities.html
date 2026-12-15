@@ -1,0 +1,39 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, empty %}
+{% block page_kicker %}Creator workspace{% endblock %}
+{% block page_title %}Campaign opportunities{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Opportunities</span>
+    <h1>Open campaigns for creators</h1>
+    <p>{{ campaigns|length }} published campaign{{ '' if campaigns|length == 1 else 's' }}. Apply with a short note; the brand decides.</p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/">{{ icon('home', 15) }} Overview</a></div>
+</div>
+
+{% if campaigns %}
+<div class="grid-3">
+  {% for c in campaigns %}
+  <article class="panel" style="display:flex;flex-direction:column;gap:12px">
+    <div class="row-between">
+      <span class="badge badge-violet badge-plain">{{ c.category }}</span>
+      {% if c.id in applied %}<span class="badge badge-green">Applied</span>{% else %}<span class="badge badge-amber">Open</span>{% endif %}
+    </div>
+    <div>
+      <h2 style="margin-bottom:6px"><a href="/app/campaigns/{{ c.id }}">{{ c.title }}</a></h2>
+      <p class="muted" style="font-size:.82rem;margin:0">{{ c.brand_name }} · {{ c.starts_at }} → {{ c.ends_at }}</p>
+    </div>
+    <p class="soft" style="font-size:.84rem;margin:0">{{ (c.description or '')[:150] }}{% if (c.description or '')|length > 150 %}…{% endif %}</p>
+    <dl class="kv">
+      <dt>Budget</dt><dd>₹{{ '{:,.0f}'.format(c.budget_cents / 100) }} {{ c.currency }}</dd>
+      <dt>Deliverables</dt><dd>{{ c.deliverables }}</dd>
+    </dl>
+    <a class="btn {{ 'btn-ghost' if c.id in applied else 'btn-primary' }} btn-sm" style="margin-top:auto" href="/app/campaigns/{{ c.id }}">{{ 'View application' if c.id in applied else 'View and apply' }} {{ icon('arrow-right', 14) }}</a>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="panel">{{ empty('No open campaigns right now', 'Brands publish campaigns here. Check back soon or improve your profile so brands can find you.', 'megaphone', '/app/creator/profile', 'Improve profile') }}</section>
+{% endif %}
+{% endblock %}

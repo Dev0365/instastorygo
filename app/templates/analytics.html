@@ -1,0 +1,75 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, empty, stat %}
+{% block page_kicker %}ROI analytics{% endblock %}
+{% block page_title %}Follower analytics{% endblock %}
+{% block app_content %}
+{% set first = series[0].followers if series else none %}
+{% set last = series[-1].followers if series else none %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Brand analytics</span>
+    <h1>Follower analytics</h1>
+    <p>{{ brand.brand_name }} · snapshots you record, nothing inferred.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/app/analytics.csv">{{ icon('download', 15) }} Export CSV</a>
+    <a class="btn btn-primary" href="#snapshot">{{ icon('plus', 15) }} Add snapshot</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  {{ stat('Current followers', '{:,}'.format(last or 0), 'Latest stored snapshot', 'users', 'indigo') }}
+  {{ stat('Change since first', '{:+,}'.format((last or 0) - (first or 0)), series|length ~ ' snapshot(s)', 'trend', 'green') }}
+  {{ stat('Snapshots', series|length, 'BRAND_REPORTED', 'layers', 'amber') }}
+  {{ stat('Campaign markers', graph.markers|length if graph.ready else 0, 'Linked collaborations', 'megaphone', '', true) }}
+</div>
+
+<section class="panel mt-3">
+  <div class="panel-head">
+    <div><h2>Follower growth</h2><p>Stored snapshots only. No interpolation.</p></div>
+    <span class="badge badge-indigo">BRAND_REPORTED</span>
+  </div>
+  {% if series|length > 1 %}
+  <div data-chart='{{ {"type": "line", "values": series|map(attribute="followers")|list, "labels": series|map(attribute="captured_at")|map("datetimeformat")|list, "label": "Brand follower growth", "height": 260}|tojson }}'></div>
+  <div class="chart-legend"><span><span class="dot violet"></span>Total brand followers</span><span class="muted">Snapshots recorded by your team</span></div>
+  {% else %}
+  {{ empty('Add at least two snapshots', 'A line needs two points. Record your follower count now and again after the campaign.', 'chart', '#snapshot', 'Add a snapshot') }}
+  {% endif %}
+  {% if graph.ready and graph.markers %}
+  <div class="panel-foot">
+    <div class="chip-row">
+      {% for m in graph.markers %}<a class="chip" href="/app/collaborations/{{ m.id }}">{{ m.label }}</a>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<div class="grid-main mt-3">
+  <section class="panel" id="snapshot">
+    <div class="panel-head"><h2>Record a snapshot</h2></div>
+    <form method="post" action="/app/brand/snapshot" class="row" data-validate>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <label class="field" style="flex:1"><span>Current follower count</span><input name="followers" type="number" min="0" required placeholder="e.g. 24800" class="input"></label>
+      <button class="btn btn-primary" type="submit">{{ icon('plus', 15) }} Add snapshot</button>
+    </form>
+    <p class="note mt-2">Snapshots are labelled BRAND_REPORTED. Instagram exposes only ~30 days of history, so longer charts depend on values you store.</p>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>What this chart proves</h2></div>
+    <p class="muted" style="font-size:.82rem">Follower change is a reported brand metric. Attribution to a creator requires your own evidence, recorded on the collaboration page.</p>
+    <a class="btn btn-ghost btn-sm" href="/app/collaborations">Review attribution</a>
+  </section>
+</div>
+
+<section class="panel panel-flush mt-3">
+  <div class="panel-head"><h2>Snapshot log</h2></div>
+  {% if series %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Followers</th><th>Source</th></tr></thead>
+      <tbody>{% for s in series %}<tr><td>{{ s.captured_at|datetimeformat }}</td><td class="num">{{ '{:,}'.format(s.followers) }}</td><td><span class="badge badge-indigo">{{ s.source_label }}</span></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}{{ empty('No snapshots yet', 'Add your first follower count above.', 'layers') }}{% endif %}
+</section>
+{% endblock %}

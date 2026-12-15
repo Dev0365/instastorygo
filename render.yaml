@@ -1,0 +1,65 @@
+services:
+  - type: web
+    name: instastorygo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Required after the first deploy: the onrender.com origin.
+      - key: BASE_URL
+        sync: false
+      # Free instances have no disk; /tmp is writable and ephemeral.
+      - key: DATA_DIR
+        value: /tmp/data
+      - key: PROVIDER
+        value: auto
+      - key: OAUTH_SETUP_KEY
+        sync: false
+      # Instagram OAuth for creator and brand accounts.
+      - key: META_APP_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      # Encrypts stored OAuth tokens. Set once; changing it breaks existing tokens.
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      # Optional: Postgres connection string. Without it, SQLite in /tmp is wiped on restart.
+      - key: DATABASE_URL
+        sync: false
+      # Optional: OpenAI-compatible endpoint for the AI agents.
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      # Payments (Razorpay). Without these, plan changes are refused, not faked.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      # Background scheduler: set to 0 to disable daily sync jobs.
+      - key: ISG_SCHEDULER
+        value: "1"
+      - key: ISG_JOB_INTERVAL
+        value: "300"
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: IG_UNIFIED_ACCESS_TOKEN
+        sync: false
+      - key: IG_UNIFIED_APP_ID
+        sync: false
+      - key: IG_UNIFIED_APP_SECRET
+        sync: false
+      - key: IG_UNIFIED_CONFIG_ID
+        sync: false
+      - key: IG_UNIFIED_REDIRECT_URI
+        sync: false
+      - key: IG_ACCESS_TOKEN
+        sync: false
+      - key: IG_BUSINESS_ACCOUNT_ID
+        sync: false

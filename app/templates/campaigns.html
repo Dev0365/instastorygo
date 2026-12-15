@@ -1,0 +1,52 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, empty, stat %}
+{% block page_kicker %}Campaigns{% endblock %}
+{% block page_title %}Campaigns{% endblock %}
+{% block app_content %}
+{% set committed = campaigns|sum(attribute='budget_cents') %}
+{% set open_count = campaigns|selectattr('status', 'in', ['OPEN', 'ACTIVE'])|list|length %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Campaign operations</span>
+    <h1>Campaigns</h1>
+    <p>Briefs, budgets and delivery windows for {{ brand.brand_name }}.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/app/analytics">{{ icon('chart', 15) }} ROI analytics</a>
+    <a class="btn btn-primary" href="/app/campaigns/new">{{ icon('plus', 15) }} New campaign</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  {{ stat('Total campaigns', campaigns|length, 'All statuses', 'megaphone', 'indigo') }}
+  {{ stat('Open or active', open_count, 'Accepting applications', 'target', 'green') }}
+  {{ stat('Committed budget', '₹' ~ '{:,.0f}'.format(committed / 100), 'Across all briefs', 'wallet', 'amber') }}
+  {{ stat('Brand', brand.brand_name, brand.category or 'Category not set', 'building', '', true) }}
+</div>
+
+{% if campaigns %}
+<section class="panel panel-flush mt-3">
+  <div class="panel-head"><h2>All campaigns</h2><span class="muted" style="font-size:.76rem">{{ campaigns|length }} total</span></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Campaign</th><th>Category</th><th>Budget</th><th>Window</th><th>Deliverables</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for c in campaigns %}
+      <tr>
+        <td><a href="/app/campaigns/{{ c.id }}"><b>{{ c.title }}</b></a><span class="muted">{{ (c.description or '')[:70] }}{% if (c.description or '')|length > 70 %}…{% endif %}</span></td>
+        <td><span class="badge badge-violet badge-plain">{{ c.category }}</span></td>
+        <td class="num">₹{{ '{:,.0f}'.format(c.budget_cents / 100) }}</td>
+        <td class="muted">{{ c.starts_at }} → {{ c.ends_at }}</td>
+        <td class="muted">{{ c.deliverables }}</td>
+        <td>{{ badge(c.status) }}</td>
+        <td class="actions"><a class="btn btn-ghost btn-sm" href="/app/campaigns/{{ c.id }}">Open</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="panel mt-3">{{ empty('No campaigns yet', 'Publish a brief with a budget, deliverables and dates. Creators can then apply.', 'megaphone', '/app/campaigns/new', 'Create your first campaign') }}</section>
+{% endif %}
+{% endblock %}

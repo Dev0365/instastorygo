@@ -1,0 +1,68 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block page_kicker %}Checkout{% endblock %}
+{% block page_title %}Complete payment{% endblock %}
+{% block content_class %}narrow{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div><span class="page-kicker">Secure checkout</span><h1>Complete your payment</h1><p>Payment is verified on the server before the plan becomes active.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/subscription">Cancel</a></div>
+</div>
+<div class="grid-side">
+  <section class="panel">
+    <div class="panel-head"><h2>Order summary</h2><span class="badge badge-amber">Awaiting payment</span></div>
+    <dl class="kv">
+      <dt>Plan</dt><dd><b>{{ plan_name }}</b></dd>
+      <dt>Billing</dt><dd>Monthly</dd>
+      <dt>Amount</dt><dd><b>₹{{ amount }}</b></dd>
+      <dt>Order</dt><dd class="mono">{{ order.id }}</dd>
+    </dl>
+    <div class="note mt-2">If the payment fails or the signature does not verify, no plan is activated and no limit changes.</div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Pay with Razorpay</h2></div>
+    <p class="muted" style="font-size:.84rem">The Razorpay checkout opens in a secure window. Card details never touch this application.</p>
+    <button class="btn btn-primary btn-block btn-lg" id="pay">Pay ₹{{ amount }}</button>
+    <div id="msg" class="muted" style="margin-top:10px;font-size:.8rem" role="status" aria-live="polite"></div>
+    <div class="row mt-2" style="justify-content:center">{{ icon('shield', 15) }}<span class="muted" style="font-size:.72rem">Signature verified server-side</span></div>
+  </section>
+</div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const options = {
+  key: "{{ key_id }}",
+  amount: "{{ order.amount }}",
+  currency: "INR",
+  name: "InstaStoryGo",
+  description: "{{ plan_name }}",
+  order_id: "{{ order.id }}",
+  handler: function (response) {
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = "/app/subscription/verify";
+    const fields = {
+      csrf: "{{ csrf_token }}",
+      razorpay_order_id: response.razorpay_order_id,
+      razorpay_payment_id: response.razorpay_payment_id,
+      razorpay_signature: response.razorpay_signature
+    };
+    for (const [name, value] of Object.entries(fields)) {
+      const input = document.createElement("input");
+      input.type = "hidden"; input.name = name; input.value = value;
+      form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+  },
+  theme: { color: "#6D4AFF" }
+};
+document.getElementById("pay").onclick = function () {
+  const rzp = new Razorpay(options);
+  rzp.on("payment.failed", function (resp) {
+    document.getElementById("msg").textContent =
+      "Payment failed: " + (resp.error && resp.error.description || "unknown error");
+  });
+  rzp.open();
+};
+</script>
+{% endblock %}

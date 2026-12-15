@@ -1,0 +1,125 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, empty %}
+{% block page_kicker %}Account{% endblock %}
+{% block page_title %}Plan &amp; billing{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Plan &amp; billing</span>
+    <h1>{{ 'Creator plans' if kind == 'creator' else 'Brand plans' }}</h1>
+    <p>Plans activate only after the payment provider confirms payment. Nothing is charged from this page without checkout.</p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/notifications">{{ icon('bell', 15) }} Notifications</a></div>
+</div>
+{% if error %}<div class="alert alert-error">{{ icon('alert', 16) }}<span>{{ error }}</span></div>{% endif %}
+
+<div class="grid-main">
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Current plan</h2>
+        {% if plan %}<span class="badge badge-violet">{{ plan.plan|replace('_', ' ')|title }}</span>{% else %}<span class="badge badge-amber">No plan</span>{% endif %}
+      </div>
+      {% if plan %}
+      <div class="plan-usage">
+        <div class="ring" style="--p: {{ ((used / plan.limits.ai_questions_per_day) * 100)|round|int if plan.limits.ai_questions_per_day else 0 }}; position: relative">
+          <span>{{ used }}/{{ plan.limits.ai_questions_per_day }}</span>
+        </div>
+        <div>
+          <b style="font-size:.9rem">AI questions today</b>
+          <p class="muted" style="font-size:.78rem;margin:2px 0 0">Status: {{ plan.status }} · {{ ('₹' ~ '{:,}'.format(plan.price_inr) ~ '/month') if plan.price_inr else ('Free' if plan.plan.endswith('_free') else 'Custom pricing') }}</p>
+        </div>
+      </div>
+      <dl class="kv mt-2">
+        {% for key, value in plan.limits.items() %}<dt>{{ key.replace('_', ' ')|title }}</dt><dd>{{ value }}</dd>{% endfor %}
+      </dl>
+      <form method="post" action="/app/subscription/cancel" class="mt-2">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Cancel plan</button>
+      </form>
+      {% else %}
+      <p class="muted" style="font-size:.86rem">Choose a plan below. Free plans can be selected at signup.</p>
+      {% endif %}
+    </section>
+
+    {% if mandate %}
+    <section class="panel">
+      <div class="panel-head"><h2>Auto-renew mandate</h2>{{ badge(mandate.status) }}</div>
+      <dl class="kv">
+        <dt>Mandate</dt><dd class="mono">{{ mandate.subscription_id }}</dd>
+        <dt>Paid until</dt><dd>{{ mandate.current_end|datetimeformat if mandate.current_end else '—' }}</dd>
+        <dt>Charges</dt><dd>{{ mandate.paid_count }} of {{ mandate.total_count }}</dd>
+      </dl>
+      {% if mandate.status not in ('CANCELLED', 'COMPLETED', 'HALTED') %}
+      <form method="post" action="/app/subscription/mandate/cancel" class="mt-2">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Cancel auto-renew</button>
+      </form>
+      {% endif %}
+      <p class="note mt-2">Cancellation is sent to Razorpay first. Local state changes only when the provider accepts or a signed webhook says the mandate ended.</p>
+    </section>
+    {% endif %}
+
+    <section class="panel panel-flush">
+      <div class="panel-head"><h2>Orders</h2><span class="muted" style="font-size:.76rem">Provider-confirmed only</span></div>
+      {% if orders %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Order</th><th>Plan</th><th>Amount</th><th>Status</th><th>Created</th></tr></thead>
+          <tbody>
+          {% for o in orders %}
+          <tr><td class="mono">{{ o.order_id }}</td><td>{{ o.plan }}</td><td class="num">₹{{ (o.amount_paise / 100)|round|int }}</td><td>{{ badge(o.status) }}</td><td class="muted">{{ o.created_at|datetimeformat }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}{{ empty('No orders yet', 'A plan becomes active only after a verified payment.', 'card') }}{% endif %}
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="panel panel-dark">
+      <div class="panel-head"><h2>How billing works</h2></div>
+      <div class="timeline">
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Choose a plan</b><span>One-time checkout or monthly mandate</span></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Provider confirms</b><span>Signature and webhook verified server-side</span></div></div>
+        <div class="timeline-item"><span class="timeline-dot"></span><div><b>Plan activates</b><span>Limits apply from confirmation</span></div></div>
+      </div>
+      <p class="muted" style="font-size:.74rem">Payments are processed by Razorpay when configured. This deployment {{ 'has' if gateway_ready else 'does not have' }} payment credentials.</p>
+    </section>
+  </aside>
+</div>
+
+<h2 class="mt-3" style="margin-bottom:14px">Available plans</h2>
+<div class="grid-3">
+  {% for name, cfg in options.items() %}
+  <article class="panel" style="display:flex;flex-direction:column;gap:10px">
+    <div class="row-between"><h2 style="margin:0">{{ name.replace('_', ' ')|title }}</h2>{% if plan and plan.plan == name %}<span class="badge badge-green">Current</span>{% endif %}</div>
+    {% set is_free = cfg.price_inr == 0 and name.endswith('_free') %}
+    <div>{% if cfg.price_inr %}<span style="font-family:var(--font-display);font-size:1.8rem;font-weight:700">₹{{ '{:,}'.format(cfg.price_inr) }}</span><span class="muted">/month</span>{% elif is_free %}<span style="font-family:var(--font-display);font-size:1.8rem;font-weight:700">Free</span><span class="muted"> · no card required</span>{% else %}<span style="font-family:var(--font-display);font-size:1.8rem;font-weight:700">Custom</span><span class="muted"> · talk to sales</span>{% endif %}</div>
+    <ul style="list-style:none;padding:0;margin:0;display:grid;gap:7px">
+      {% for key, value in cfg.limits.items() %}<li class="muted" style="font-size:.8rem;display:flex;gap:7px">{{ icon('check', 14) }} {{ key.replace('_', ' ')|title }}: {{ value }}</li>{% endfor %}
+    </ul>
+    {% if is_free %}
+    <p class="muted" style="font-size:.78rem">Included on this deployment.</p>
+    {% elif cfg.price_inr == 0 %}
+    <p class="muted" style="font-size:.78rem">Contact sales for pricing.</p>
+    {% else %}
+    <form method="post" action="/app/subscription">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="plan" value="{{ name }}">
+      <button class="btn btn-primary btn-block" type="submit" {% if not gateway_ready %}disabled{% endif %}>Pay ₹{{ '{:,}'.format(cfg.price_inr) }}</button>
+    </form>
+    {% if not gateway_ready %}<p class="muted" style="font-size:.72rem">Payments not configured.</p>{% endif %}
+    {% if gateway_ready %}
+    <form method="post" action="/app/subscription/mandate">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="plan" value="{{ name }}">
+      <button class="btn btn-ghost btn-block" type="submit" {% if not (mandate_plans or {}).get(name) %}disabled{% endif %}>{{ icon('refresh', 14) }} Auto-renew monthly</button>
+    </form>
+    {% if not (mandate_plans or {}).get(name) %}<p class="muted" style="font-size:.72rem">No Razorpay plan id mapped for this plan.</p>{% endif %}
+    {% endif %}
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

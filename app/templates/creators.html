@@ -1,0 +1,91 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, avatar, empty %}
+{% block page_kicker %}Discovery{% endblock %}
+{% block page_title %}Creator discovery{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Discovery</span>
+    <h1>Find creators who fit the brief</h1>
+    <p>{{ creators|length }} creator{{ '' if creators|length == 1 else 's' }} match the current filters. Scores and metrics come from stored profile data.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/app/matches">{{ icon('target', 15) }} AI matches</a>
+    <a class="btn btn-primary" href="/app/campaigns/new">{{ icon('plus', 15) }} New campaign</a>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" action="/app/creators" id="creator-filters">
+  <label class="field"><span>Search</span><input name="q" value="{{ filters.q|default('') }}" placeholder="Username or name"></label>
+  <label class="field"><span>Category</span>
+    <select name="category"><option value="">Any category</option>{% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  </label>
+  <label class="field"><span>Location</span><input name="location" value="{{ filters.location|default('') }}" placeholder="City or country"></label>
+  <label class="field"><span>Min followers</span><input name="min" type="number" min="0" value="{{ filters.min|default('') }}" placeholder="0"></label>
+  <label class="field"><span>Max followers</span><input name="max" type="number" min="0" value="{{ filters.max|default('') }}" placeholder="Any"></label>
+  <label class="field"><span>Sort by</span>
+    <select name="sort">
+      <option value="followers" {% if filters.sort == 'followers' %}selected{% endif %}>Followers</option>
+      <option value="engagement" {% if filters.sort == 'engagement' %}selected{% endif %}>Engagement</option>
+      <option value="recent" {% if filters.sort == 'recent' %}selected{% endif %}>Recently updated</option>
+    </select>
+  </label>
+  <button class="btn btn-primary" type="submit">{{ icon('filter', 15) }} Apply</button>
+</form>
+{% if filters.q or filters.category or filters.location or filters.min or filters.max %}
+<div class="active-filters">
+  {% if filters.q %}<span class="chip">“{{ filters.q }}”</span>{% endif %}
+  {% if filters.category %}<span class="chip">{{ filters.category }}</span>{% endif %}
+  {% if filters.location %}<span class="chip">{{ filters.location }}</span>{% endif %}
+  {% if filters.min %}<span class="chip">Min {{ filters.min }}</span>{% endif %}
+  {% if filters.max %}<span class="chip">Max {{ filters.max }}</span>{% endif %}
+  <a class="chip" href="/app/creators">Clear filters</a>
+</div>
+{% endif %}
+
+{% if creators %}
+<section class="panel panel-flush mt-2">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Creator</th><th>Category</th><th>Location</th><th>Followers</th><th>Engagement</th><th>Source</th><th></th></tr></thead>
+      <tbody>
+      {% for c in creators %}
+      <tr>
+        <td>
+          <div class="cell-main">
+            {{ avatar(c.ig_username, 'md') }}
+            <div><b><a href="/app/creators/{{ c.id }}">@{{ c.ig_username }}</a></b><span>{{ c.display_name or 'Creator profile' }}</span></div>
+          </div>
+        </td>
+        <td><span class="badge badge-violet badge-plain">{{ c.category }}</span></td>
+        <td class="muted">{{ c.location or '—' }}</td>
+        <td class="num">{{ '{:,}'.format(c.followers or 0) }}</td>
+        <td><span class="num">{{ c.engagement_rate or 0 }}%</span></td>
+        <td><span class="badge badge-indigo">{{ c.source_label or 'CREATOR_REPORTED' }}</span></td>
+        <td class="actions">
+          <div class="row" style="justify-content:flex-end;flex-wrap:nowrap">
+            <a class="btn btn-ghost btn-sm" href="/app/creators/{{ c.id }}">View</a>
+            {% if brand %}
+            <form method="post" action="/app/creators/{{ c.id }}/shortlist">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <input type="hidden" name="next" value="/app/creators">
+              <button class="btn btn-sm {{ 'btn-quiet' if c.id in shortlisted else 'btn-primary' }}" type="submit">
+                {{ 'Saved' if c.id in shortlisted else 'Save' }}
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panel-foot">Showing {{ creators|length }} result{{ '' if creators|length == 1 else 's' }} · metrics are labelled by source</div>
+</section>
+{% else %}
+<section class="panel mt-2">
+  {{ empty('No creators match these filters', 'Try a wider follower range, a different category or clear the search.', 'users', '/app/creators', 'Clear filters') }}
+</section>
+{% endif %}
+{% endblock %}

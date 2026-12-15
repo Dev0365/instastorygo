@@ -1,0 +1,122 @@
+{% extends "marketing_base.html" %}
+{% from "_ui.html" import icon %}
+{% block body_class %}marketing page-profile{% endblock %}
+{% block head_extra %}<meta name="isg-profile" content="{{ profile.username }}">{% endblock %}
+{% block page %}
+<main class="profile" id="main">
+  <div class="container">
+    <a class="back-link" href="/{{ lang }}/">{{ icon('arrow-left', 15) }} {{ t('p_back') }}</a>
+
+    <section class="profile-card">
+      <div class="profile-cover" aria-hidden="true"></div>
+      <div class="profile-head">
+        {% if profile.avatar %}
+        <img class="avatar" src="{{ profile.avatar }}" alt="" width="112" height="112" referrerpolicy="no-referrer">
+        {% else %}
+        <span class="avatar avatar-empty" aria-hidden="true">{{ icon('user', 40) }}</span>
+        {% endif %}
+        <div class="profile-id">
+          <h1>@{{ profile.username }}</h1>
+          {% if profile.full_name %}<p class="profile-name">{{ profile.full_name }}</p>{% endif %}
+          {% if profile.biography %}<p class="profile-bio">{{ profile.biography }}</p>{% endif %}
+          {% if profile.website %}<p class="profile-link"><a href="{{ profile.website }}" target="_blank" rel="noopener nofollow">{{ profile.website }}</a></p>{% endif %}
+          {% if profile.posts_count is not none or profile.followers is not none or profile.following is not none %}
+          <div class="stats">
+            {% if profile.posts_count is not none %}<span><strong>{{ profile.posts_count|compact }}</strong> {{ t('p_posts_count') }}</span>{% endif %}
+            {% if profile.followers is not none %}<span><strong>{{ profile.followers|compact }}</strong> {{ t('p_followers') }}</span>{% endif %}
+            {% if profile.following is not none %}<span><strong>{{ profile.following|compact }}</strong> {{ t('p_following') }}</span>{% endif %}
+          </div>
+          {% endif %}
+        </div>
+        <div class="profile-side">
+          <a class="btn btn-ghost" href="{{ profile.profile_url }}" target="_blank" rel="noopener nofollow">{{ icon('instagram', 15) }} View on Instagram</a>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy="{{ profile.profile_url }}" title="Copy profile link">Copy link</button>
+          <button class="btn btn-quiet btn-sm" type="button" id="delete-profile" title="Removes this profile from this browser only">Delete</button>
+        </div>
+      </div>
+      <div class="provenance">
+        <span class="badge {{ 'badge-green' if profile.verification_status == 'verified' else 'badge-amber' }}">
+          {% if profile.verification_status == 'verified' %}{{ t('p_verified') }}{% elif profile.verification_status == 'mismatch' %}{{ t('p_mismatch') }}{% else %}{{ t('p_unverified') }}{% endif %}
+        </span>
+        <span>{{ t('p_source') }}: {{ profile.source_label }}</span>
+        <span>{{ t('p_retrieved') }}: {{ profile.retrieved_at|utc }}</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="profile-tabs" role="tablist" aria-label="Profile media">
+        {% for tab in [('posts', 'Posts'), ('reels', 'Reels'), ('stories', 'Stories'), ('highlights', 'Highlights'), ('reposts', 'Reposts')] %}
+        <button type="button" role="tab" id="tab-{{ tab[0] }}" aria-controls="media-panel"
+                aria-selected="{{ 'true' if loop.first else 'false' }}"
+                data-gallery-tab="{{ tab[0] }}">{{ tab[1] }}</button>
+        {% endfor %}
+      </div>
+      <div class="media-panel" id="media-panel" role="tabpanel" aria-labelledby="tab-posts"
+           data-empty-posts="{{ t('p_no_posts') }}"
+           data-empty-reels="No Reels were returned by the connected API."
+           data-empty-stories="{{ t('p_stories_unavailable') }}"
+           data-empty-highlights="Highlights are not available from the connected API."
+           data-empty-reposts="Reposts are not provided by the connected API.">
+        <div class="media-grid posts-grid" id="media-grid"></div>
+        <p class="notice" id="media-empty" hidden></p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>About this lookup</h2></div>
+      <div class="grid-3">
+        <div><b style="font-size:.84rem">Source</b><p class="muted" style="font-size:.8rem;margin:4px 0 0">{{ profile.source_label }} returned this profile. Missing fields stay empty.</p></div>
+        <div><b style="font-size:.84rem">Verification</b><p class="muted" style="font-size:.8rem;margin:4px 0 0">{{ profile.verification_status }} · checked against the requested username.</p></div>
+        <div><b style="font-size:.84rem">Privacy</b><p class="muted" style="font-size:.8rem;margin:4px 0 0">Public Business and Creator data only. Private accounts are not accessible. <a href="/privacy/">Privacy policy</a></p></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="viewer" id="viewer" hidden>
+  <div class="viewer-backdrop" data-close></div>
+  <div class="viewer-shell" role="dialog" aria-modal="true" aria-label="Media viewer">
+    <div class="viewer-stage">
+      <div class="viewer-progress" id="viewer-progress" aria-hidden="true"></div>
+      <div class="viewer-top">
+        <img class="viewer-avatar" id="viewer-avatar" src="{{ profile.avatar or '/static/img/avatar.svg' }}" alt="">
+        <div class="viewer-meta"><strong>@{{ profile.username }}</strong><span id="viewer-time"></span></div>
+        <button class="icon-btn" id="viewer-close" type="button" aria-label="{{ t('v_close') }}">{{ icon('close', 18) }}</button>
+      </div>
+      <div class="viewer-media" id="viewer-media"></div>
+      <button class="viewer-nav viewer-prev" id="viewer-prev" type="button" aria-label="Previous">{{ icon('arrow-left', 18) }}</button>
+      <button class="viewer-nav viewer-next" id="viewer-next" type="button" aria-label="Next">{{ icon('arrow-right', 18) }}</button>
+      <div class="viewer-bottom">
+        <p class="viewer-caption" id="viewer-caption"></p>
+        <div class="viewer-actions">
+          <a class="btn btn-light btn-sm" id="viewer-download" href="#" download>{{ t('v_download') }}</a>
+          <a class="btn btn-ghost-dark btn-sm" id="viewer-permalink" href="#" target="_blank" rel="noopener nofollow">Instagram</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="post-viewer" id="post-viewer" hidden>
+  <div class="post-viewer-backdrop" data-post-close></div>
+  <section class="post-viewer-dialog" role="dialog" aria-modal="true" aria-label="Instagram post viewer">
+    <button class="icon-btn post-viewer-close" id="post-viewer-close" type="button" aria-label="Close">{{ icon('close', 16) }}</button>
+    <div class="post-viewer-image">
+      <button class="post-arrow post-prev" id="post-prev" type="button" aria-label="Previous image">‹</button>
+      <div id="post-media"></div>
+      <button class="post-arrow post-next" id="post-next" type="button" aria-label="Next image">›</button>
+      <span class="post-counter" id="post-counter"></span>
+    </div>
+    <aside class="post-details">
+      <div class="post-author"><img src="{{ profile.avatar or '/static/img/avatar.svg' }}" alt=""><strong>@{{ profile.username }}</strong></div>
+      <p id="post-caption"></p>
+      <div class="post-stats" id="post-stats"></div>
+      <div class="post-dots" id="post-dots" aria-label="Carousel position"></div>
+      <a class="post-permalink" id="post-permalink" href="{{ profile.profile_url }}" target="_blank" rel="noopener nofollow">View on Instagram</a>
+      <a class="btn btn-ghost post-download" id="post-download" href="#" download hidden>Download media</a>
+    </aside>
+  </section>
+</div>
+
+<script id="profile-data" type="application/json">{{ profile|tojson }}</script>
+{% endblock %}

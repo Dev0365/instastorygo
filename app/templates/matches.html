@@ -1,0 +1,59 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, badge, avatar, empty %}
+{% block page_kicker %}Discovery{% endblock %}
+{% block page_title %}AI creator matches{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div>
+    <span class="page-kicker">Explainable matching</span>
+    <h1>Creators scored against your brief</h1>
+    <p>Scores are explainable, not verified campaign outcomes. Each score shows its factors and confidence; creators without verified data score lower by design.</p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="/app/creators">{{ icon('users', 15) }} Browse all creators</a></div>
+</div>
+
+{% if campaigns %}
+<form class="panel" method="get" action="/app/matches" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+  <label class="field" style="min-width:280px;flex:1"><span>Score against a campaign</span>
+    <select name="campaign" data-auto-submit>
+      <option value="">Brand profile only</option>
+      {% for c in campaigns %}<option value="{{ c.id }}" {% if campaign and campaign.id == c.id %}selected{% endif %}>{{ c.title }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="btn btn-ghost" type="submit">Recalculate</button>
+</form>
+{% endif %}
+
+{% if matches %}
+<div class="stack mt-2">
+  {% for m in matches %}
+  <section class="panel">
+    <div class="row-between" style="align-items:flex-start">
+      <div class="row" style="gap:13px;flex-wrap:nowrap">
+        <div class="ring" style="--p: {{ m.score }}; position: relative"><span>{{ m.score }}</span></div>
+        <div>
+          <h2 style="margin-bottom:2px"><a href="/app/creators/{{ m.creator_id }}">@{{ m.creator.ig_username }}</a></h2>
+          <p class="muted" style="margin:0;font-size:.8rem">{{ m.creator.category }}{% if m.creator.location %} · {{ m.creator.location }}{% endif %} · {{ '{:,}'.format(m.creator.followers or 0) }} followers</p>
+          <div class="row mt-1"><span class="badge badge-indigo">Confidence: {{ m.confidence }}</span>{% if campaign %}<span class="badge badge-violet badge-plain">{{ campaign.title }}</span>{% endif %}</div>
+        </div>
+      </div>
+      <a class="btn btn-primary btn-sm" href="/app/creators/{{ m.creator_id }}">Open profile {{ icon('arrow-right', 14) }}</a>
+    </div>
+    <div class="table-wrap mt-2">
+      <table class="data-table" style="min-width:520px">
+        <thead><tr><th>Factor</th><th>Points</th><th>Why this score</th></tr></thead>
+        <tbody>
+        {% for p in m.parts %}
+        <tr><td><b>{{ p.name }}</b></td><td class="num">{{ p.points }}/{{ p.max }}</td><td class="muted">{{ p.reason }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if m.gaps %}<div class="note mt-2"><b>Data gaps:</b> {{ m.gaps|join('; ') }}</div>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<section class="panel mt-2">{{ empty('No creators to match yet', 'Creators appear here after they create a profile. Scores cannot be calculated from an empty database.', 'target', '/app/creators', 'Open discovery') }}</section>
+{% endif %}
+{% endblock %}
