@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,6 +71,51 @@ class AppTestCase(unittest.TestCase):
         spanish = self.client.get("/es/")
         self.assertEqual(spanish.status_code, 200)
         self.assertIn("La curiosidad empieza aquí.", spanish.text)
+
+    def test_landing_page_seo_urls(self) -> None:
+        base_url = "https://instastorygo.com"
+        language_codes = ("en", "es", "de", "fr", "it")
+
+        for language in language_codes:
+            with self.subTest(language=language):
+                response = self.client.get(f"/{language}/")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(
+                    f'<link rel="canonical" href="{base_url}/{language}/">',
+                    response.text,
+                )
+                self.assertIn(
+                    f'<meta property="og:url" content="{base_url}/{language}/">',
+                    response.text,
+                )
+                self.assertNotIn("localhost", response.text)
+                self.assertEqual(
+                    response.text.count(
+                        "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"
+                    ),
+                    1,
+                )
+
+                for alternate in language_codes:
+                    self.assertIn(
+                        f'<link rel="alternate" hreflang="{alternate}" '
+                        f'href="{base_url}/{alternate}/">',
+                        response.text,
+                    )
+
+                jsonld_blocks = re.findall(
+                    r'<script type="application/ld\+json">(.*?)</script>',
+                    response.text,
+                )
+                site_data = json.loads(jsonld_blocks[0])
+                website, organization = site_data["@graph"]
+                self.assertEqual(website["url"], f"{base_url}/")
+                self.assertEqual(website["@id"], f"{base_url}/#website")
+                self.assertEqual(organization["url"], f"{base_url}/")
+                self.assertEqual(organization["@id"], f"{base_url}/#organization")
+                self.assertEqual(
+                    organization["logo"], f"{base_url}/static/img/favicon.svg"
+                )
 
     def test_info_pages_render(self) -> None:
         for slug in ("about", "contact", "privacy", "terms", "data-deletion"):

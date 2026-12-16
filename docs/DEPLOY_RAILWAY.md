@@ -47,7 +47,7 @@ next deploy, taking the stored OAuth token with them.
 | `IG_UNIFIED_CONFIG_ID` | Unified Login configuration id |
 | `IG_UNIFIED_ACCESS_TOKEN` | current system user token, or leave empty and use OAuth |
 | `IG_UNIFIED_REDIRECT_URI` | `https://<railway-domain>/auth/callback` |
-| `BASE_URL` | `https://<railway-domain>` |
+| `BASE_URL` | `https://instastorygo.com` |
 | `OAUTH_SETUP_KEY` | random string, 32+ characters |
 | `DATA_DIR` | `/data` (already in the image) |
 | `IG_ACCESS_TOKEN` | optional, Business Discovery |
@@ -58,9 +58,10 @@ Variables tab, which encrypts them at rest.
 
 ## 5. Domain
 
-Settings → Networking → **Generate Domain**. Copy the domain, set `BASE_URL`
-and `IG_UNIFIED_REDIRECT_URI` to it, then redeploy so canonical URLs, sitemap
-and OAuth redirects match.
+Settings → Networking → **Generate Domain** if a Railway domain is needed. The
+public site uses `https://instastorygo.com`; set `BASE_URL` to that value and
+set `IG_UNIFIED_REDIRECT_URI` to the chosen public domain's `/auth/callback`,
+then redeploy so canonical URLs, sitemap and OAuth redirects match.
 
 ## 6. Meta configuration (your action)
 
@@ -117,4 +118,4 @@ Estimates, not a quote. Nothing has been purchased.
 | `unable to open database file` | volume missing or not mounted at `/data` |
 | `redirect_uri` mismatch on login | `IG_UNIFIED_REDIRECT_URI` differs from the Meta configuration |
 | Data resets after deploy | no volume mounted |
-| Sitemap has localhost URLs | `BASE_URL` not set to the Railway domain |
+| Sitemap has localhost URLs | Production `BASE_URL` is set to a local address |

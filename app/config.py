@@ -115,7 +115,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 @lru_cache
 def get_settings() -> Settings:
-    base_url = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
+    base_url = os.getenv("BASE_URL", "https://instastorygo.com").rstrip("/")
     return Settings(
         provider=os.getenv("PROVIDER", "auto").strip().lower() or "auto",
         ig_access_token=os.getenv("IG_ACCESS_TOKEN", "").strip(),
