@@ -44,7 +44,7 @@ configuration in **API setup with Unified login**, then set its redirect URL to
 exactly:
 
 ```
-https://work-1-uuntbctbrgtzxlip.prod-runtime.all-hands.dev/auth/callback
+https://instastorygo.com/auth/callback
 ```
 
 ```env
@@ -52,9 +52,9 @@ PROVIDER=unified_login
 IG_UNIFIED_APP_ID=<Meta app id>
 IG_UNIFIED_APP_SECRET=<Meta app secret>
 IG_UNIFIED_CONFIG_ID=<configuration id>
-IG_UNIFIED_REDIRECT_URI=https://work-1-uuntbctbrgtzxlip.prod-runtime.all-hands.dev/auth/callback
+IG_UNIFIED_REDIRECT_URI=https://instastorygo.com/auth/callback
 OAUTH_SETUP_KEY=<random string>
-BASE_URL=https://work-1-uuntbctbrgtzxlip.prod-runtime.all-hands.dev
+BASE_URL=https://instastorygo.com
 ```
 
 Start the flow at `https://<host>/auth/start?key=<OAUTH_SETUP_KEY>`. The user
@@ -256,7 +256,7 @@ timestamp, verification status, profile URL and status.
 | `CACHE_TTL_PROFILE` | `900` | Cache lifetime for successful lookups |
 | `RATE_LIMIT_PER_MINUTE` | `60` | Per-IP limit on search/profile |
 | `REQUEST_TIMEOUT` | `15` | Upstream timeout in seconds |
-| `BASE_URL` | `http://localhost:8000` | Canonical URLs, OAuth redirect, cookies |
+| `BASE_URL` | `https://instastorygo.com` | Canonical URLs, OAuth redirect and cookies; localhost is for local development only |
 | `DATA_DIR` | `data` | Cache, audit log and token database |
 
 ## Quick start
