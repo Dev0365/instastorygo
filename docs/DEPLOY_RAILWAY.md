@@ -118,4 +118,4 @@ Estimates, not a quote. Nothing has been purchased.
 | `unable to open database file` | volume missing or not mounted at `/data` |
 | `redirect_uri` mismatch on login | `IG_UNIFIED_REDIRECT_URI` differs from the Meta configuration |
 | Data resets after deploy | no volume mounted |
-| Sitemap has localhost URLs | `BASE_URL` not set to the Railway domain |
+| Sitemap has localhost URLs | Production `BASE_URL` is set to a local address |
