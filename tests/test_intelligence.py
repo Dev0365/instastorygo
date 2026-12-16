@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import os
 import tempfile
 import time
@@ -53,6 +54,7 @@ class EvidenceTests(unittest.TestCase):
         self.store = EvidenceStore(Path(self._tmp.name) / "e.db")
 
     def tearDown(self):
+        self.store._db.close()
         self._tmp.cleanup()
 
     def test_rejects_unknown_label(self):
@@ -97,8 +99,9 @@ class InstagramTests(unittest.TestCase):
                                     "timestamp": "2026-01-01T10:00:00+0000"}]},
             "/me/insights": {"data": [{"name": "reach", "values": [{"value": 300}]}]},
         })
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             store = EvidenceStore(Path(tmp) / "e.db")
+            stack.callback(store._db.close)
             result = sync_account(client, "token", store, "creator", 1)
             self.assertEqual(result["metrics"]["followers"], 1200)
             self.assertEqual(result["metrics"]["reach"], 300)
@@ -114,6 +117,8 @@ class AiTests(unittest.TestCase):
         self.market = MarketStore(base / "m.db")
 
     def tearDown(self):
+        self.evidence._db.close()
+        self.market._db.close()
         self._tmp.cleanup()
 
     def test_no_data_is_stated_not_invented(self):
@@ -146,6 +151,8 @@ class MatchingTests(unittest.TestCase):
         self.market = MarketStore(base / "m.db")
 
     def tearDown(self):
+        self.evidence._db.close()
+        self.market._db.close()
         self._tmp.cleanup()
 
     def test_scores_are_explained_and_bounded(self):
@@ -177,23 +184,26 @@ class MatchingTests(unittest.TestCase):
 
 class BillingTests(unittest.TestCase):
     def test_free_plan_limit(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             store = SubscriptionStore(Path(tmp) / "b.db")
+            stack.callback(store._db.close)
             self.assertEqual(store.current("creator", 1)["plan"], "creator_free")
             results = [store.consume("creator", 1, "ai_questions_per_day") for _ in range(4)]
             self.assertEqual(results, [True, True, True, False])
 
     def test_plan_must_match_role(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             store = SubscriptionStore(Path(tmp) / "b.db")
+            stack.callback(store._db.close)
             with self.assertRaises(ValueError):
                 store.assign("creator", 1, "brand_growth")
 
 
 class SocialTests(unittest.TestCase):
     def test_tokens_are_encrypted_and_revoked(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             store = SocialStore(Path(tmp) / "s.db")
+            stack.callback(store._db.close)
             account = store.connect("creator", 1, "ig1", "alpha", "CREATOR", "secret-token")
             stored = store._db.execute(
                 "SELECT ciphertext FROM oauth_tokens WHERE account_id=?",
@@ -212,13 +222,18 @@ class IntelligenceHttpTests(unittest.TestCase):
     def setUpClass(cls):
         cls._tmp = tempfile.TemporaryDirectory()
         webapp.init(Path(cls._tmp.name))
+        cls.clients = []
 
     @classmethod
     def tearDownClass(cls):
+        for client in cls.clients:
+            client.close()
+        webapp.close_stores()
         cls._tmp.cleanup()
 
     def _signup(self, email, role):
         client = TestClient(webapp._web().app)
+        self.__class__.clients.append(client)
         page = client.get(f"/signup?role={role}").text
         import re
         token = re.search(r'name="csrf" value="([^"]+)"', page).group(1)

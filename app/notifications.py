@@ -74,3 +74,6 @@ class NotificationStore:
             " AND read_at IS NULL", (int(time.time()), owner_type, owner_id))
         self._db.commit()
         return getattr(cursor, "rowcount", 0) or 0
+
+    def close(self) -> None:
+        self._db.close()

@@ -18,10 +18,12 @@ class SchedulingTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        webapp.close_stores()
         cls.tmp.cleanup()
 
     def test_subscription_expiry_job_downgrades_entitlement(self):
         store = SubscriptionStore(Path(self.tmp.name) / "expiry.db")
+        self.addCleanup(store._db.close)
         store.record_order("order_expiry_1", "creator", 42, "creator_pro", 99900)
         store.mark_paid("order_expiry_1", "pay_expiry_1")
         self.assertEqual(store.current("creator", 42)["status"], "ACTIVE")
@@ -34,6 +36,7 @@ class SchedulingTests(unittest.TestCase):
 
     def test_expired_plan_loses_quota(self):
         store = SubscriptionStore(Path(self.tmp.name) / "quota.db")
+        self.addCleanup(store._db.close)
         store.record_order("order_q", "creator", 43, "creator_pro", 99900)
         store.mark_paid("order_q", "pay_q")
         self.assertTrue(store.can_use("creator", 43, "ai_questions_per_day"))
@@ -44,6 +47,7 @@ class SchedulingTests(unittest.TestCase):
 
     def test_order_expiry_job(self):
         store = SubscriptionStore(Path(self.tmp.name) / "orders.db")
+        self.addCleanup(store._db.close)
         store.record_order("order_stale", "creator", 44, "creator_pro", 99900)
         self.assertEqual(store.expire_orders(now=int(time.time()) + 48 * 3600), 1)
         self.assertEqual(store.order("order_stale")["status"], "EXPIRED")

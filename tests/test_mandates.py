@@ -90,6 +90,7 @@ class MandateTests(unittest.TestCase):
                 os.environ[key] = value
         cls.server.shutdown()
         cls.server.server_close()
+        webapp.close_stores()
         cls.tmp.cleanup()
 
     def setUp(self):
@@ -100,6 +101,7 @@ class MandateTests(unittest.TestCase):
         creator = webapp.market.upsert_creator(owner["id"], ig_username=username,
                                                display_name=username, category="Tech")
         client = TestClient(webapp._web().app)
+        self.addCleanup(client.close)
         token = csrf(client.get("/login").text)
         client.post("/login", data={"email": email, "password": "password123", "csrf": token},
                     follow_redirects=False)
@@ -125,6 +127,7 @@ class MandateTests(unittest.TestCase):
         if signed:
             headers["X-Razorpay-Signature"] = gateway.sign(body, HOOK_SECRET)
         client = TestClient(webapp._web().app)
+        self.addCleanup(client.close)
         return client.post("/webhooks/razorpay", content=body, headers=headers)
 
     def test_without_keys_nothing_is_created(self):

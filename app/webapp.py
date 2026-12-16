@@ -49,6 +49,8 @@ CATEGORIES = ("Beauty", "Fashion", "Fitness", "Food", "Tech", "Travel", "Gaming"
 
 def init(data_dir: Any) -> None:
     global accounts, market, evidence, billing, social, jobs, competitors, conversations, notifications, _initialized
+    if _initialized:
+        close_stores()
     accounts = AccountStore(data_dir / "accounts.db")
     market = MarketStore(data_dir / "marketplace.db")
     evidence = EvidenceStore(data_dir / "evidence.db")
@@ -60,6 +62,23 @@ def init(data_dir: Any) -> None:
     notifications = NotificationStore(data_dir / "notifications.db")
     _initialized = True
 
+
+def close_stores() -> None:
+    """Close all database connections opened by init()."""
+    global _initialized
+    try:
+        for store in (
+            accounts, market, evidence, billing, social,
+            jobs, competitors, conversations, notifications,
+        ):
+            connection = getattr(store, "_db", None)
+            if connection is not None:
+                try:
+                    connection.close()
+                except Exception:
+                    pass
+    finally:
+        _initialized = False
 
 def init_once(data_dir: Any) -> None:
     """Initialise only when nothing has been initialised yet (tests set their own dir)."""

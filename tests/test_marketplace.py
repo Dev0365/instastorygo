@@ -25,6 +25,8 @@ class StoreTests(unittest.TestCase):
         self.market = MarketStore(Path(self._tmp.name) / "market.db")
 
     def tearDown(self) -> None:
+        self.market.close()
+        self.accounts.close()
         self._tmp.cleanup()
 
     def test_password_is_hashed_and_authenticates(self) -> None:
@@ -127,6 +129,7 @@ class HttpFlowTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls) -> None:
         cls.client.close()
+        webapp.close_stores()
         cls._tmp.cleanup()
 
     def _signup(self, client: TestClient, email: str, role: str) -> None:

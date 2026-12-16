@@ -19,6 +19,7 @@ class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
+        cls.clients = []
         cls._env = {k: os.environ.get(k) for k in
                     ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET")}
         for key in cls._env:
@@ -27,6 +28,11 @@ class Base(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        for client in cls.clients:
+            client.close()
+
+        webapp.close_stores()
+
         for key, value in cls._env.items():
             if value is not None:
                 os.environ[key] = value
@@ -34,6 +40,7 @@ class Base(unittest.TestCase):
 
     def signup(self, email: str, role: str) -> TestClient:
         client = TestClient(webapp._web().app)
+        self.clients.append(client)
         token = csrf_from(client.get(f"/signup?role={role}").text)
         response = client.post("/signup", data={"name": email, "email": email,
                                                 "password": "password123", "role": role,
@@ -114,6 +121,7 @@ class SecurityTests(Base):
 
     def test_ai_status_requires_login(self):
         client = TestClient(webapp._web().app)
+        self.clients.append(client)
         self.assertEqual(client.get("/api/ai/status").status_code, 401)
 
 

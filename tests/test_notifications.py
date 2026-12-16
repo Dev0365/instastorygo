@@ -22,6 +22,7 @@ class NotificationStoreTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.store = NotificationStore(Path(self.tmp.name) / "n.db")
+        self.addCleanup(self.store.close)
 
     def test_dedupe_and_tenant_scoping(self):
         self.assertTrue(self.store.add("creator", 1, "renewal", "Soon", "body", "", "k1"))
@@ -55,6 +56,7 @@ class NotificationJobTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        webapp.close_stores()
         cls.tmp.cleanup()
 
     def setUp(self):
@@ -114,10 +116,12 @@ class NotificationHttpTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        webapp.close_stores()
         cls.tmp.cleanup()
 
     def login(self, email):
         client = TestClient(webapp._web().app)
+        self.addCleanup(client.close)
         token = csrf(client.get("/login").text)
         client.post("/login", data={"email": email, "password": "password123", "csrf": token},
                     follow_redirects=False)

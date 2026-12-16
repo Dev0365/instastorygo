@@ -47,6 +47,9 @@ class OAuthFlowTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.client.__exit__(None, None, None)
+        self.store.close()
+        self.cache.close()
+        self.lookups.close()
         main.provider = self._old_provider
         main.token_store = self._old_store
         main.cache = self._old_cache

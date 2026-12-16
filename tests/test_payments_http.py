@@ -98,6 +98,7 @@ class PaymentHTTPTests(unittest.TestCase):
                 os.environ[key] = value
         cls.server.shutdown()
         cls.server.server_close()
+        webapp.close_stores()
         cls.tmp.cleanup()
 
     def setUp(self):
@@ -106,6 +107,7 @@ class PaymentHTTPTests(unittest.TestCase):
 
     def _signup(self, email, role="creator"):
         client = TestClient(webapp._web().app)
+        self.addCleanup(client.close)
         token = re.search(r'name="csrf" value="([^"]+)"',
                           client.get(f"/signup?role={role}").text).group(1)
         client.post("/signup", data={"name": email, "email": email, "password": "password123",
@@ -186,6 +188,7 @@ class PaymentHTTPTests(unittest.TestCase):
         headers = {"X-Razorpay-Signature": gateway.sign(body, HOOK_SECRET),
                    "X-Razorpay-Event-Id": "evt_hook2"}
         client = TestClient(webapp._web().app)
+        self.addCleanup(client.close)
         first = client.post("/webhooks/razorpay", content=body, headers=headers)
         second = client.post("/webhooks/razorpay", content=body, headers=headers)
         self.assertEqual(first.status_code, 200)
@@ -202,6 +205,7 @@ class PaymentHTTPTests(unittest.TestCase):
         webapp.billing.mark_paid("order_refund", "pay_refund")
         before = RazorpayStub.refund_calls
         client = TestClient(webapp._web().app)
+        self.addCleanup(client.close)
         csrf = re.search(r'name="csrf" value="([^"]+)"', client.get("/login").text).group(1)
         client.post("/login", data={"email": "admin-pay@example.com", "password": "password123",
                                     "csrf": csrf}, follow_redirects=False)

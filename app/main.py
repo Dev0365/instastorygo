@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import atexit
 import json
 import logging
 import os
@@ -62,6 +63,13 @@ cache = TTLCache(DATA_DIR / "cache.db")
 store = LookupStore(DATA_DIR / "lookups.db")
 token_store = TokenStore(DATA_DIR / "instagram_login.db")
 unified_token_store = TokenStore(DATA_DIR / "unified_login.db")
+def _close_global_database_connections() -> None:
+    for database in (cache, store, token_store, unified_token_store):
+        with suppress(Exception):
+            database.close()
+
+
+atexit.register(_close_global_database_connections)
 
 provider = build_provider(settings, token_store, unified_token_store)
 provider_status: dict[str, Any] = {"token_status": "unchecked"}
@@ -224,6 +232,7 @@ async def _purge_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    webapp.init_once(DATA_DIR)
     cache.purge()
     task = asyncio.create_task(_purge_loop())
     if os.environ.get("ISG_SCHEDULER", "1") == "1":
@@ -264,6 +273,9 @@ async def lifespan(_: FastAPI):
             await task
         cache.close()
         store.close()
+        token_store.close()
+        unified_token_store.close()
+        webapp.close_stores()
 
 
 app = FastAPI(title="InstaStoryGo", docs_url=None, redoc_url=None, lifespan=lifespan)

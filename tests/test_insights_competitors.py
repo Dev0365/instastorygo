@@ -41,6 +41,7 @@ class InsightTests(unittest.TestCase):
         self.evidence = EvidenceStore(Path(self._tmp.name) / "e.db")
 
     def tearDown(self):
+        self.evidence._db.close()
         self._tmp.cleanup()
 
     def test_missing_audience_is_explained_not_invented(self):
@@ -97,6 +98,7 @@ class MediaInsightTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         evidence = EvidenceStore(Path(tmp.name) / "e.db")
+        self.addCleanup(evidence._db.close)
         client = RouteClient([
             ("/me/media", {"data": [
                 {"id": "m1", "media_type": "REELS", "like_count": 10, "comments_count": 2,
@@ -123,6 +125,7 @@ class MediaInsightTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         evidence = EvidenceStore(Path(tmp.name) / "e.db")
+        self.addCleanup(evidence._db.close)
         client = RouteClient([
             ("/me/media", {"data": [{"id": "m9", "media_type": "IMAGE", "like_count": 1,
                                      "comments_count": 0, "timestamp": "2026-01-01T00:00:00+0000"}]}),
@@ -143,6 +146,7 @@ class CompetitorTests(unittest.TestCase):
         self.store = CompetitorStore(Path(self._tmp.name) / "c.db")
 
     def tearDown(self):
+        self.store._db.close()
         self._tmp.cleanup()
 
     def test_accounts_are_tenant_scoped(self):
@@ -181,13 +185,18 @@ class CompetitorHttpTests(unittest.TestCase):
     def setUpClass(cls):
         cls._tmp = tempfile.TemporaryDirectory()
         webapp.init(Path(cls._tmp.name))
+        cls.clients = []
 
     @classmethod
     def tearDownClass(cls):
+        for client in cls.clients:
+            client.close()
+        webapp.close_stores()
         cls._tmp.cleanup()
 
     def _signup(self, email, role):
         client = TestClient(webapp._web().app)
+        self.__class__.clients.append(client)
         page = client.get(f"/signup?role={role}").text
         token = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
         client.post("/signup", data={"name": email, "email": email, "password": "password123",
@@ -238,6 +247,7 @@ class MetaErrorTests(unittest.TestCase):
         self._key = os.environ.get("TOKEN_ENCRYPTION_KEY")
         os.environ["TOKEN_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
         webapp.init(self.dir)
+        self.addCleanup(webapp.close_stores)
 
     def tearDown(self):
         import os

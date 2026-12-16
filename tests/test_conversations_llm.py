@@ -50,6 +50,7 @@ def csrf(html: str) -> str:
 class ConversationLLMTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.clients = []
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), LLMStub)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}/v1"
@@ -62,6 +63,9 @@ class ConversationLLMTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        for client in cls.clients:
+            client.close()
+        webapp.close_stores()
         for key, value in cls._env.items():
             if value is None:
                 os.environ.pop(key, None)
@@ -77,7 +81,9 @@ class ConversationLLMTests(unittest.TestCase):
 
     def signup(self, email, role, username):
         client = TestClient(webapp._web().app)
+        self.__class__.clients.append(client)
         token = csrf(client.get(f"/signup?role={role}").text)
+
         client.post("/signup", data={"name": email, "email": email, "password": "password123",
                                      "role": role, "csrf": token}, follow_redirects=False)
         if role == "creator":

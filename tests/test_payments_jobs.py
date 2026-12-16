@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -69,8 +70,9 @@ class GatewaySignatureTests(unittest.TestCase):
 
 class ActivationTests(unittest.TestCase):
     def test_only_mark_paid_activates(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             store = SubscriptionStore(Path(tmp) / "b.db")
+            stack.callback(store._db.close)
             store.record_order("order_1", "creator", 1, "creator_pro", 99900)
             self.assertEqual(store.current("creator", 1)["plan"], "creator_free")
             store.mark_failed("order_1")
@@ -82,8 +84,9 @@ class ActivationTests(unittest.TestCase):
 
 class JobsTests(unittest.TestCase):
     def test_dedupe_retry_and_failure(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             jobs = JobsStore(Path(tmp) / "j.db")
+            stack.callback(jobs._db.close)
             self.assertTrue(jobs.enqueue("sync_account", "sync:1:2026-12-08"))
             self.assertFalse(jobs.enqueue("sync_account", "sync:1:2026-12-08"))
             calls = {"n": 0}
@@ -99,8 +102,9 @@ class JobsTests(unittest.TestCase):
             self.assertIn("instagram down", job["last_error"])
 
     def test_retry_exhaustion_marks_failed(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             jobs = JobsStore(Path(tmp) / "j.db")
+            stack.callback(jobs._db.close)
             jobs.enqueue("sync_account", "sync:2:2026-12-08")
             later = int(time.time()) + 7200
             for _ in range(3):
@@ -111,8 +115,9 @@ class JobsTests(unittest.TestCase):
             self.assertEqual(jobs.recent()[0]["status"], "FAILED")
 
     def test_claim_is_atomic(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             jobs = JobsStore(Path(tmp) / "j.db")
+            stack.callback(jobs._db.close)
             jobs.enqueue("sync_account", "sync:3:2026-12-08")
             first = jobs.claim()
             second = jobs.claim()
@@ -135,10 +140,12 @@ class PaymentHttpTests(unittest.TestCase):
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = value
+        webapp.close_stores()
         cls._tmp.cleanup()
 
     def _signup(self, email, role):
         client = TestClient(webapp._web().app)
+        self.addCleanup(client.close)
         page = client.get(f"/signup?role={role}").text
         token = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
         client.post("/signup", data={"name": email, "email": email, "password": "password123",

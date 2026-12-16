@@ -6,7 +6,7 @@ import unittest
 
 from tests.live_gate import live_skip_reason
 
-LIVE_ENV = ("IG_UNIFIED_ACCESS_TOKEN",)
+LIVE_ENV = ("IG_UNIFIED_ACCESS_TOKEN", "IG_ACCESS_TOKEN", "IG_BUSINESS_ACCOUNT_ID")
 
 from pathlib import Path
 

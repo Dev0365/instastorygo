@@ -44,6 +44,9 @@ class AuthRoutesTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.client.__exit__(None, None, None)
+        self.unified_store.close()
+        self.cache.close()
+        self.lookups.close()
         main.provider, main.unified_token_store, main.cache, main.store = self._old
         self.tmp.cleanup()
 
