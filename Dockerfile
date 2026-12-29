@@ -11,6 +11,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY ads.txt ./ads.txt
 
 # Railway mounts a volume here. The container runs as root because a freshly
 # mounted volume is root-owned; use a non-root image only if you pre-set
