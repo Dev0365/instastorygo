@@ -1227,6 +1227,12 @@ async def terms_page(request: Request) -> HTMLResponse:
     )
 
 
+@app.get("/ads.txt", response_class=PlainTextResponse)
+async def ads_txt() -> PlainTextResponse:
+    """Serve the AdSense publisher declaration from the repository root."""
+    return PlainTextResponse((ROOT_DIR / "ads.txt").read_text(encoding="utf-8"))
+
+
 @app.get("/{slug}/", response_class=HTMLResponse)
 async def slug_page(request: Request, slug: str) -> HTMLResponse:
     lang = slug.lower()
